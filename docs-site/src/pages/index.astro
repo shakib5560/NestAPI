@@ -115,8 +115,9 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
         position: sticky;
         top: 0;
         z-index: 50;
-        background: rgba(7, 9, 11, 0.88);
-        backdrop-filter: blur(14px);
+        background: rgba(7, 9, 11, 0.86);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
         border-bottom: 1px solid var(--border);
       }
 
@@ -124,27 +125,35 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
         display: flex;
         align-items: center;
         justify-content: space-between;
-        height: 64px;
+        gap: 16px;
+        height: 60px;
       }
 
       .brand {
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        gap: 12px;
-        font-weight: 600;
+        gap: 10px;
+        font-weight: 700;
         font-size: 0.98rem;
-        letter-spacing: -0.01em;
+        letter-spacing: -0.02em;
+        line-height: 1;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
 
       .brand img {
-        height: 22px;
+        display: block;
+        height: 24px;
         width: auto;
+        flex-shrink: 0;
       }
 
       .version-tag {
         font-family: "JetBrains Mono", monospace;
-        font-size: 0.7rem;
-        padding: 3px 8px;
+        font-size: 0.66rem;
+        font-weight: 500;
+        line-height: 1.25;
+        padding: 2px 7px;
         background: rgba(16, 185, 129, 0.1);
         color: var(--emerald-bright);
         border: 1px solid rgba(16, 185, 129, 0.28);
@@ -153,25 +162,34 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
       .nav-links {
         display: flex;
         align-items: center;
-        gap: 28px;
+        gap: 22px;
         font-size: 0.84rem;
+        font-weight: 500;
         color: var(--muted);
       }
 
       .nav-links a {
+        display: inline-flex;
+        align-items: center;
+        line-height: 1.2;
+        white-space: nowrap;
+        padding: 6px 2px;
         transition: color 0.15s;
       }
 
-      .nav-links a:hover {
+      .nav-links a:hover,
+      .nav-links a:focus-visible {
         color: var(--text);
+        outline: none;
       }
 
       .nav-cta {
-        padding: 9px 18px;
+        padding: 7px 14px !important;
         background: var(--emerald);
         color: #04110c !important;
         font-weight: 600;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
+        line-height: 1.2;
         letter-spacing: 0.01em;
         border: 1px solid var(--emerald-bright);
         transition: background 0.15s, transform 0.15s;
@@ -179,6 +197,7 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
 
       .nav-cta:hover {
         background: var(--emerald-bright);
+        transform: translateY(-1px);
       }
 
       /* Hero */

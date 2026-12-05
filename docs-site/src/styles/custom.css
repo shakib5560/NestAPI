@@ -75,6 +75,18 @@ body {
 }
 
 /* Touch targets & mobile navigation polish */
+.site-title {
+  gap: 0.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.site-title img {
+  height: 22px;
+  width: auto;
+}
+
 starlight-menu-button button {
   min-width: 44px;
   min-height: 44px;
