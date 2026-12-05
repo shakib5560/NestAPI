@@ -13,3 +13,108 @@
   --sl-color-accent-high: #ff5c84;
   --sl-color-accent-low: #2b0711;
 }
+
+/* ---------------------------------------------------------------------------
+   Global Responsive & Overflow Guards for Starlight Documentation
+   --------------------------------------------------------------------------- */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+.page,
+.main-frame,
+.main-pane,
+.sl-container,
+.content-panel,
+.sl-markdown-content {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Prevent long headings, links, or inline code from overflowing narrow screens */
+.sl-markdown-content h1,
+.sl-markdown-content h2,
+.sl-markdown-content h3,
+.sl-markdown-content h4,
+.sl-markdown-content p,
+.sl-markdown-content li,
+.sl-markdown-content blockquote {
+  overflow-wrap: break-word;
+}
+
+.sl-markdown-content :not(pre) > code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Independent horizontal scroll for code blocks & expressive-code frames */
+.sl-markdown-content pre,
+.sl-markdown-content .expressive-code,
+.sl-markdown-content .expressive-code pre {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Responsive tables with horizontal scroll on mobile/tablet */
+.sl-markdown-content table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Responsive media */
+.sl-markdown-content img,
+.sl-markdown-content svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Touch targets & mobile navigation polish */
+starlight-menu-button button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+mobile-starlight-toc summary {
+  min-height: 44px;
+}
+
+.sidebar-content a {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .content-panel {
+    padding-inline: 1rem;
+  }
+
+  .sl-markdown-content h1 {
+    font-size: clamp(1.65rem, 7vw, 2.25rem);
+  }
+
+  .sl-markdown-content h2 {
+    font-size: clamp(1.3rem, 5.5vw, 1.75rem);
+  }
+
+  .pagination-links {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

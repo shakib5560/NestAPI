@@ -53,6 +53,7 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
         color: var(--text);
         font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
         -webkit-font-smoothing: antialiased;
+        overflow-x: clip;
       }
 
       body {
@@ -62,8 +63,15 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
           radial-gradient(ellipse 80% 50% at 50% 0%, rgba(16, 185, 129, 0.07), transparent 65%),
           var(--bg);
         background-size: 72px 72px, 72px 72px, 100% 100%, 100% 100%;
-        overflow-x: hidden;
+        overflow-x: clip;
         line-height: 1.6;
+        max-width: 100%;
+      }
+
+      img,
+      svg {
+        max-width: 100%;
+        height: auto;
       }
 
       a {
@@ -217,15 +225,24 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
         align-items: center;
       }
 
+      .hero-grid > *,
+      .diagram-grid > *,
+      .split > *,
+      .footer-grid > * {
+        min-width: 0;
+      }
+
       .release-bar {
         display: inline-flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 10px;
+        max-width: 100%;
         padding: 6px 12px;
         background: var(--surface);
         border: 1px solid var(--border);
         font-family: "JetBrains Mono", monospace;
-        font-size: 0.72rem;
+        font-size: clamp(0.66rem, 1.8vw, 0.72rem);
         letter-spacing: 0.06em;
         text-transform: uppercase;
         color: var(--muted);
@@ -325,15 +342,22 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
         display: inline-flex;
         align-items: center;
         justify-content: space-between;
-        gap: 18px;
+        gap: 14px;
+        max-width: 100%;
+        min-height: 44px;
         padding: 10px 14px;
         background: var(--bg-elevated);
         border: 1px solid var(--border);
         font-family: "JetBrains Mono", monospace;
-        font-size: 0.82rem;
+        font-size: clamp(0.72rem, 2.8vw, 0.82rem);
         color: #d1d9e0;
         cursor: pointer;
         transition: border-color 0.15s;
+      }
+
+      .terminal-install > span:first-child {
+        overflow-x: auto;
+        white-space: nowrap;
       }
 
       .terminal-install:hover {
@@ -351,6 +375,8 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
 
       /* Code Editor Window */
       .editor {
+        min-width: 0;
+        max-width: 100%;
         background: var(--bg-elevated);
         border: 1px solid var(--border-strong);
         box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
@@ -692,13 +718,17 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
 
       /* Comparison Table */
       .table-wrap {
+        width: 100%;
+        max-width: 100%;
         overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
         border: 1px solid var(--border);
         background: var(--bg-elevated);
       }
 
       table {
         width: 100%;
+        min-width: 580px;
         border-collapse: collapse;
         font-size: 0.875rem;
       }
@@ -904,6 +934,100 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
         font-size: 0.78rem;
       }
 
+      /* Mobile Navigation Drawer */
+      .nav-toggle {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        color: var(--text);
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+      }
+
+      .nav-toggle:hover,
+      .nav-toggle:focus-visible {
+        border-color: var(--emerald);
+        background: var(--surface-hover);
+        outline: none;
+      }
+
+      .mobile-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        background: rgba(4, 6, 8, 0.72);
+        backdrop-filter: blur(4px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
+
+      .mobile-backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .mobile-drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 100;
+        width: min(320px, 86vw);
+        background: var(--bg-elevated);
+        border-left: 1px solid var(--border-strong);
+        padding: 20px 24px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        transform: translateX(100%);
+        transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+        overflow-y: auto;
+      }
+
+      .mobile-drawer.open {
+        transform: translateX(0);
+      }
+
+      .mobile-drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 16px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .mobile-drawer a {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 10px 12px;
+        font-size: 0.95rem;
+        color: var(--text);
+        border: 1px solid transparent;
+      }
+
+      .mobile-drawer a:hover,
+      .mobile-drawer a:focus-visible {
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--emerald-bright);
+        outline: none;
+      }
+
+      .mobile-drawer a.nav-cta {
+        margin-top: 12px;
+        justify-content: center;
+        background: var(--emerald);
+        color: #04110c;
+        font-weight: 600;
+      }
+
       @media (max-width: 980px) {
         .hero-grid,
         .diagram-grid,
@@ -922,9 +1046,18 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
         .nav-links {
           display: none;
         }
+        .nav-toggle {
+          display: inline-flex;
+        }
       }
 
       @media (max-width: 640px) {
+        .container {
+          padding: 0 16px;
+        }
+        .hero {
+          padding: 56px 0 48px;
+        }
         .feature-grid,
         .metrics-grid,
         .stack-grid,
@@ -935,6 +1068,34 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
         }
         .mod-box.root {
           grid-column: span 1;
+        }
+        .hero-actions .btn-primary,
+        .hero-actions .btn-secondary {
+          width: 100%;
+          justify-content: center;
+          min-height: 44px;
+        }
+        .terminal-install {
+          width: 100%;
+        }
+        .cta-inner {
+          padding: 36px 20px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+        .word-reveal,
+        .reveal {
+          opacity: 1 !important;
+          transform: none !important;
         }
       }
     </style>
@@ -947,7 +1108,7 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
           <span>NestAPI</span>
           <span class="version-tag">v0.2.0</span>
         </a>
-        <nav class="nav-links">
+        <nav class="nav-links" aria-label="Primary navigation">
           <a href={withBase("/docs/getting-started")}>Documentation</a>
           <a href={withBase("/docs/modules")}>Guide</a>
           <a href={withBase("/docs/api-reference")}>API Reference</a>
@@ -955,8 +1116,54 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
           <a href="https://github.com/shakib5560/NestAPI" target="_blank" rel="noreferrer">GitHub</a>
           <a href={withBase("/docs/getting-started")} class="nav-cta">Get Started</a>
         </nav>
+        <button
+          class="nav-toggle"
+          id="nav-toggle"
+          type="button"
+          aria-label="Open navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-nav-drawer"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
       </div>
     </header>
+
+    <div class="mobile-backdrop" id="mobile-nav-backdrop" aria-hidden="true"></div>
+    <nav
+      class="mobile-drawer"
+      id="mobile-nav-drawer"
+      aria-label="Mobile navigation"
+      aria-hidden="true"
+    >
+      <div class="mobile-drawer-head">
+        <span class="mono" style="font-size: 0.78rem; color: var(--muted);">NAVIGATION</span>
+        <button
+          class="nav-toggle"
+          id="nav-close"
+          type="button"
+          aria-label="Close navigation menu"
+          style="display: inline-flex;"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <a href={withBase("/docs/getting-started")}>Documentation</a>
+      <a href={withBase("/docs/apps")}>Apps &amp; Hybrid Architecture</a>
+      <a href={withBase("/docs/modules")}>Guide</a>
+      <a href={withBase("/docs/cli")}>CLI Reference</a>
+      <a href={withBase("/docs/api-reference")}>API Reference</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="https://github.com/shakib5560/NestAPI" target="_blank" rel="noreferrer">GitHub</a>
+      <a href={withBase("/docs/getting-started")} class="nav-cta">Get Started</a>
+    </nav>
 
     <main>
       <!-- HERO -->
@@ -1715,6 +1922,42 @@ app = <span class="cls">NestAPI</span>(title=<span class="str">"NestAPI"</span>)
     </footer>
 
     <script>
+      // Mobile navigation drawer
+      const navToggle = document.getElementById("nav-toggle");
+      const navClose = document.getElementById("nav-close");
+      const navDrawer = document.getElementById("mobile-nav-drawer");
+      const navBackdrop = document.getElementById("mobile-nav-backdrop");
+
+      const setDrawerOpen = (open: boolean) => {
+        navDrawer?.classList.toggle("open", open);
+        navBackdrop?.classList.toggle("open", open);
+        navToggle?.setAttribute("aria-expanded", String(open));
+        navDrawer?.setAttribute("aria-hidden", String(!open));
+        navBackdrop?.setAttribute("aria-hidden", String(!open));
+        document.body.style.overflow = open ? "hidden" : "";
+      };
+
+      navToggle?.addEventListener("click", () => {
+        const isOpen = navDrawer?.classList.contains("open") ?? false;
+        setDrawerOpen(!isOpen);
+      });
+      navClose?.addEventListener("click", () => setDrawerOpen(false));
+      navBackdrop?.addEventListener("click", () => setDrawerOpen(false));
+      navDrawer?.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => setDrawerOpen(false));
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && navDrawer?.classList.contains("open")) {
+          setDrawerOpen(false);
+          navToggle?.focus();
+        }
+      });
+      window.addEventListener("resize", () => {
+        if (window.innerWidth > 980 && navDrawer?.classList.contains("open")) {
+          setDrawerOpen(false);
+        }
+      });
+
       // Copy install command
       const copyBtn = document.getElementById("copy-pip");
       const copyStatus = document.getElementById("copy-status");
