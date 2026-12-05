@@ -5,7 +5,7 @@ from typing import Any
 
 from nestapi_framework.common.interfaces import ValueProvider
 from nestapi_framework.database.prisma.service import PrismaConfig, PrismaService
-from nestapi_framework.decorators.module import Module
+from nestapi_framework.decorators.module import Global, Module
 
 
 class PrismaModule:
@@ -18,8 +18,21 @@ class PrismaModule:
         log_queries: bool = False,
         *,
         client_factory: Callable[[], Any] | None = None,
+        is_global: bool = True,
     ) -> type[Any]:
-        """Configure and return a dynamic `@Module` exporting `PrismaService`."""
+        """Configure and return a dynamic ``@Module`` exporting ``PrismaService``.
+
+        Args:
+            datasource_url: Optional Prisma datasource URL override.
+            log_queries: When ``True``, query durations are recorded in
+                ``RequestContext.query_metrics`` for every ``BaseRepository`` call.
+            client_factory: Optional factory returning a pre-constructed Prisma
+                client (useful in tests to inject a fake client).
+            is_global: When ``True`` (the default) the returned module is decorated
+                with ``@Global()``, making ``PrismaService`` available application-wide
+                without each feature module needing to import ``PrismaModule``.
+                Pass ``is_global=False`` to opt into the strict explicit-import model.
+        """
         config = PrismaConfig(
             datasource_url=datasource_url,
             log_queries=log_queries,
@@ -37,4 +50,8 @@ class PrismaModule:
             pass
 
         _PrismaDynamicModule.__name__ = "PrismaDynamicModule"
+
+        if is_global:
+            Global()(_PrismaDynamicModule)
+
         return _PrismaDynamicModule

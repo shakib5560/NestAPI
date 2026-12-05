@@ -62,6 +62,7 @@ from nestapi_framework.decorators import (
     Controller,
     Delete,
     Get,
+    Global,
     Injectable,
     Module,
     Patch,
@@ -70,6 +71,7 @@ from nestapi_framework.decorators import (
     UseFilters,
     UseGuards,
     UseInterceptors,
+    is_global_module,
 )
 from nestapi_framework.typing import ApiResponse, BaseDTO, ErrorResponse, ImmutableDTO, to_camel
 
@@ -102,6 +104,7 @@ __all__ = [
     "ForbiddenException",
     "GatewayTimeoutException",
     "Get",
+    "Global",
     "HttpException",
     "HttpMethod",
     "ImmutableDTO",
@@ -146,5 +149,6 @@ __all__ = [
     "UseInterceptors",
     "ValueProvider",
     "__version__",
+    "is_global_module",
     "to_camel",
 ]

@@ -9,6 +9,7 @@ from nestapi_framework.common.interfaces import Provider
 T = TypeVar("T", bound=type[Any])
 
 MODULE_METADATA_KEY = "__nestapi_module__"
+GLOBAL_MODULE_METADATA_KEY = "__nestapi_global_module__"
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +42,40 @@ def Module(
         return cls
 
     return decorator
+
+
+def Global() -> Callable[[T], T]:
+    """Mark a `@Module` class as global so its exports are visible application-wide.
+
+    Can be stacked in either order relative to `@Module`:
+
+        @Global()
+        @Module(providers=[...], exports=[...])
+        class CoreModule: ...
+
+        # or equivalently:
+
+        @Module(providers=[...], exports=[...])
+        @Global()
+        class CoreModule: ...
+
+    A class decorated with `@Global()` but *not* with `@Module()` is not treated as a valid
+    module; `ModuleLoader` will raise `NestAPIException` as usual when it encounters it.
+
+    Private providers (those absent from `exports`) are never leaked to other modules,
+    regardless of the `@Global()` marker.
+    """
+
+    def decorator(cls: T) -> T:
+        setattr(cls, GLOBAL_MODULE_METADATA_KEY, True)
+        return cls
+
+    return decorator
+
+
+def is_global_module(cls: type[Any]) -> bool:
+    """Return ``True`` if ``cls`` carries the ``@Global()`` marker."""
+    return bool(getattr(cls, GLOBAL_MODULE_METADATA_KEY, False))
 
 
 def get_module_metadata(cls: type[Any]) -> ModuleMetadata | None:

@@ -17,7 +17,11 @@ from nestapi_framework.common.interfaces import (
     ValueProvider,
 )
 from nestapi_framework.decorators.injectable import get_injectable_metadata
-from nestapi_framework.decorators.module import ModuleMetadata, get_module_metadata
+from nestapi_framework.decorators.module import (
+    ModuleMetadata,
+    get_module_metadata,
+    is_global_module,
+)
 
 
 @dataclass(eq=False)
@@ -92,10 +96,53 @@ class ModuleLoader:
         self._load_order: list[ModuleRef] = []
 
     def load(self, root_module: type[Any]) -> list[ModuleRef]:
-        """Load the module graph starting from `root_module` in topological order."""
+        """Load the module graph starting from `root_module` in topological order.
+
+        Two-pass strategy:
+
+        **Pass 1** (DFS ``_visit``): Build every ``ModuleRef`` with ``own_providers``,
+        ``exports``, and ``visible_providers`` populated from direct imports only —
+        exactly as before, so non-global encapsulation is unchanged.
+
+        **Pass 2** (post-DFS): Collect every ``ProviderBinding`` exported by a
+        ``@Global()`` module and inject them into every *other* module's
+        ``visible_providers``, respecting strict precedence:
+
+        1. Own providers win.
+        2. Explicitly imported module exports win.
+        3. Global exports fill gaps (tokens not yet present).
+
+        If two ``@Global()`` modules export the same token a ``NestAPIException``
+        is raised immediately, so the conflict is never silently resolved.
+        """
         self._modules.clear()
         self._load_order.clear()
         self._visit(root_module, visiting=[])
+
+        # --- Pass 2: gather and propagate global exports -----------------------
+        global_exports: dict[Any, ProviderBinding] = {}  # token -> binding
+
+        for mod_ref in self._load_order:
+            if not is_global_module(mod_ref.module_cls):
+                continue
+            for token, binding in mod_ref.exports.items():
+                if token in global_exports and global_exports[token].owner_module is not mod_ref:
+                    existing_owner = global_exports[token].owner_module.name
+                    token_name = getattr(token, "__name__", repr(token))
+                    raise NestAPIException(
+                        f"Global module conflict: token '{token_name}' "
+                        f"is exported by both '{existing_owner}' and '{mod_ref.name}'. "
+                        "Only one @Global() module may export a given token."
+                    )
+                global_exports[token] = binding
+
+        # Inject global exports into every module that does not already own or
+        # explicitly import the token (global exports are lowest-precedence).
+        for mod_ref in self._load_order:
+            for token, binding in global_exports.items():
+                if token not in mod_ref.visible_providers:
+                    mod_ref.visible_providers[token] = binding
+
         return list(self._load_order)
 
     def get_module_ref(self, module_cls: type[Any]) -> ModuleRef | None:

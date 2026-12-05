@@ -24,7 +24,7 @@ An enterprise-grade, NestJS-inspired, object-oriented Python framework built on 
 
 ## Key Features
 
-- **Modular Architecture (`@Module`)** — Organize domains into encapsulated modules with `imports`, `controllers`, `providers`, `exports`, module re-exporting, and circular dependency detection.
+- **Modular Architecture (`@Module`)** — Organize domains into encapsulated modules with `imports`, `controllers`, `providers`, `exports`, module re-exporting, and circular dependency detection. Mark a module `@Global()` to broadcast its exports application-wide without repetitive imports.
 - **IoC Dependency Injection (`@Injectable`)** — Type-hint-driven constructor injection supporting `Scope.SINGLETON`, `Scope.REQUEST`, `Scope.TRANSIENT`, `ClassProvider`, `ValueProvider`, and `FactoryProvider`.
 - **Class-Based Controllers (`@Controller`)** — `@Get`, `@Post`, `@Put`, `@Patch`, `@Delete` preserving native FastAPI parameter injection and automatic `/openapi.json` Swagger schemas.
 - **Request Lifecycle & AOP** — Declarative `@UseGuards` (`CanActivate`), `@UseInterceptors` (`Interceptor`), `@UseFilters` + `@Catch` (`ExceptionFilter`), and class-based `NestMiddleware`.
@@ -172,6 +172,54 @@ class CoreModule:
 
 ---
 
+## Global Modules
+
+Marking a module with `@Global()` makes its `exports` automatically visible in every module in the application graph, without each feature module needing to list it in `imports`. Private providers (those absent from `exports`) are never leaked.
+
+```python
+from nestapi_framework import Global, Injectable, Module
+
+
+@Injectable()
+class ConfigService:
+    def get(self, key: str) -> str:
+        return f"{key}=value"
+
+
+@Global()
+@Module(providers=[ConfigService], exports=[ConfigService])
+class CoreModule:
+    pass
+
+
+# UsersModule and OrdersModule never import CoreModule, but ConfigService
+# is still injectable in both because CoreModule is global.
+
+
+@Injectable()
+class UserService:
+    def __init__(self, config: ConfigService) -> None:
+        self._config = config
+
+
+@Module(providers=[UserService])
+class UsersModule:
+    pass
+
+
+@Module(imports=[CoreModule, UsersModule])
+class AppModule:
+    pass
+```
+
+Decorator order does not matter — `@Global()` and `@Module()` can be stacked in either direction.
+
+**Precedence** (highest to lowest): a module's own providers → explicitly imported module exports → global exports. A module that registers its own binding for a token shadows any `@Global()` module exporting the same token.
+
+If two `@Global()` modules export the same token, `AppFactory.create` raises `NestAPIException` with a clear conflict message.
+
+---
+
 ## Modular Architecture
 
 Modules encapsulate providers by default. Only providers listed in `exports` are visible to importing modules, and `ModuleLoader` detects circular module imports at startup:
@@ -241,6 +289,8 @@ class SecureController:
 
 `PrismaModule.for_root()` exports a lifecycle-managed `PrismaService` that connects on `on_module_init()` and disconnects on `on_application_shutdown()`. Use `BaseRepository` and `@Transactional()` for type-safe CRUD and `contextvars`-propagated Unit-of-Work transactions:
 
+By default `PrismaModule.for_root()` is also a `@Global()` module, so importing it once in `AppModule` makes `PrismaService` injectable everywhere — no per-module re-imports needed. Pass `is_global=False` to opt into the strict explicit-import model.
+
 ```python
 from nestapi_framework import (
     BaseRepository,
@@ -269,8 +319,10 @@ class UserService:
         return await self._repo.create(dto)
 
 
+# is_global=True (default): import PrismaModule only once in AppModule.
+# PrismaService is then injectable in every feature module automatically.
 @Module(
-    imports=[PrismaModule.for_root(log_queries=True)],
+    imports=[PrismaModule.for_root(log_queries=True)],  # is_global=True by default
     providers=[UserRepository, UserService],
 )
 class UsersModule:
@@ -355,7 +407,7 @@ Read the complete guides, tutorials, and API documentation at **[https://nestapi
 
 | Category | Key Symbols |
 | :--- | :--- |
-| **Core & Decorators** | `AppFactory`, `Application`, `DIContainer`, `@Module`, `@Injectable`, `@Controller`, `@Get`, `@Post`, `@Put`, `@Patch`, `@Delete` |
+| **Core & Decorators** | `AppFactory`, `Application`, `DIContainer`, `@Module`, `@Global`, `@Injectable`, `@Controller`, `@Get`, `@Post`, `@Put`, `@Patch`, `@Delete` |
 | **AOP & Lifecycle** | `@UseGuards`, `CanActivate`, `@UseInterceptors`, `Interceptor`, `CallHandler`, `@UseFilters`, `@Catch`, `ExceptionFilter`, `NestMiddleware`, `MiddlewareConsumer`, `OnModuleInit`, `OnApplicationBootstrap`, `OnModuleDestroy`, `BeforeApplicationShutdown`, `OnApplicationShutdown` |
 | **Database & N+1** | `PrismaModule`, `PrismaService`, `PrismaConfig`, `BaseRepository`, `@Transactional`, `BaseDataLoader`, `QueryProfilerInterceptor`, `NPlusOneDetectedException`, `CursorPageQuery`, `PaginatedResponse` |
 | **Typing & Concurrency** | `BaseDTO`, `ImmutableDTO`, `ApiResponse`, `ErrorResponse`, `RequestContext`, `RequestContextMiddleware`, `AsyncTaskRunner`, `@Timeout`, `@Retry`, `@RunInThreadPool` |

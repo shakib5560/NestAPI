@@ -20,7 +20,13 @@ from nestapi_framework.decorators.lifecycle import (
     get_guards_metadata,
     get_interceptors_metadata,
 )
-from nestapi_framework.decorators.module import Module, ModuleMetadata, get_module_metadata
+from nestapi_framework.decorators.module import (
+    Global,
+    Module,
+    ModuleMetadata,
+    get_module_metadata,
+    is_global_module,
+)
 from nestapi_framework.decorators.routes import (
     Delete,
     Get,
@@ -37,6 +43,7 @@ __all__ = [
     "ControllerMetadata",
     "Delete",
     "Get",
+    "Global",
     "Injectable",
     "InjectableMetadata",
     "Module",
@@ -56,4 +63,5 @@ __all__ = [
     "get_interceptors_metadata",
     "get_module_metadata",
     "get_route_metadata",
+    "is_global_module",
 ]
