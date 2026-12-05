@@ -7,8 +7,9 @@
 **Stack:** Python 3.11+, FastAPI ≥ 0.110, Pydantic v2, Starlette, Uvicorn, Typer, AnyIO, Prisma (optional extra), Ruff, MyPy strict, pytest-asyncio.
 
 **Package name:** `nestapi-framework` (import as `nestapi_framework`).  
+**Version:** `0.2.0`  
 **Source root:** `src/nestapi_framework/` (src-layout, PEP 517 Hatchling build).  
-**Tests:** `tests/` with `asyncio_mode = "auto"` and `pythonpath = ["src", "."]`.  
+**Tests:** `tests/` with `asyncio_mode = "auto"` and `pythonpath = ["src", "."]` — 114 tests.  
 **Examples:** `examples/task_manager/`.  
 **Docs site:** `docs-site/` (Astro static site, pre-built in `docs-site/dist/`).
 
@@ -20,8 +21,11 @@
 src/nestapi_framework/
 ├── __init__.py              # Public API — re-exports every public symbol
 ├── py.typed                 # PEP 561 marker
+├── auth/
+│   ├── __init__.py          # Exports: JwtAuthGuard, JwtModule, JwtService
+│   └── jwt.py               # JwtService, JwtAuthGuard, JwtModule.for_root()
 ├── cli/
-│   └── main.py              # Typer CLI: `nestapi new`, `nestapi g module|controller|service`
+│   └── main.py              # Rich/Typer CLI: new, generate (7 types), dev, build, db (4)
 ├── common/
 │   ├── enums.py             # HttpMethod, Scope (SINGLETON | REQUEST | TRANSIENT)
 │   ├── exceptions.py        # NestAPIException hierarchy + all HttpException subclasses
@@ -35,6 +39,9 @@ src/nestapi_framework/
 │   │                        # RequestContextData, QueryMetric, QueryMetrics
 │   ├── decorators.py        # @Timeout, @Retry, @RunInThreadPool
 │   └── task_runner.py       # AsyncTaskRunner (asyncio.TaskGroup wrapper)
+├── config/
+│   ├── __init__.py          # Exports: ConfigModule, ConfigService, JwtConfig
+│   └── settings.py          # ConfigService, ConfigModule.for_root(), JwtConfig dataclass
 ├── core/
 │   ├── container.py         # DIContainer — resolve(), instantiate_class(), _resolve_binding()
 │   ├── module_loader.py     # ModuleLoader, ModuleRef, ProviderBinding — topological load + cycle detection
@@ -46,14 +53,14 @@ src/nestapi_framework/
 │   ├── profiler.py          # QueryProfilerInterceptor
 │   ├── repository.py        # BaseRepository[TModel, TCreateDTO, TUpdateDTO]
 │   └── prisma/
-│       ├── module.py        # PrismaModule.for_root(datasource_url, log_queries, client_factory)
+│       ├── module.py        # PrismaModule.for_root(datasource_url, log_queries, client_factory, is_global=True)
 │       ├── service.py       # PrismaService (singleton, OnModuleInit + OnApplicationShutdown)
 │       └── transactional.py # @Transactional() — contextvars-propagated Prisma interactive tx
 ├── decorators/
 │   ├── controller.py        # @Controller(prefix, tags)
 │   ├── injectable.py        # @Injectable(scope=Scope.SINGLETON)
 │   ├── lifecycle.py         # @UseGuards, @UseInterceptors, @UseFilters, @Catch — metadata helpers
-│   ├── module.py            # @Module(imports, controllers, providers, exports)
+│   ├── module.py            # @Module, @Global(), is_global_module(), GLOBAL_MODULE_METADATA_KEY
 │   └── routes.py            # @Get, @Post, @Put, @Patch, @Delete + RouteMetadata
 └── typing/
     ├── dto.py               # BaseDTO, ImmutableDTO, to_camel
@@ -239,10 +246,53 @@ All symbols are importable directly from `nestapi_framework`. The full list incl
 ## CLI
 
 ```bash
-nestapi new <project-name>          # scaffold new project
-nestapi g module <name>             # generate module + controller + service files
-nestapi g controller <name>
-nestapi g service <name>
+nestapi --version
+nestapi new <project-name> [--dir PATH] [--db sqlite|postgres|mysql] [--skip-install]
+nestapi generate module|controller|service|guard|middleware|interceptor|pipe <name> [--path PATH]
+nestapi g <...>                        # alias for generate
+nestapi dev [--host TEXT] [--port INT] [--reload/--no-reload]
+nestapi build
+nestapi db generate|migrate|push|studio
 ```
 
 Both `nestapi` and `nestapi-framework` entry points map to `nestapi_framework.cli.main:app`.
+
+`nestapi new` is interactive on TTY (asks DB provider 1=PostgreSQL 2=MySQL 3=SQLite). In CI or when `--db` is passed, it defaults to that value without prompting. It generates 29 files including working app code, tests, prisma schema, `.env`, and `.gitignore`.
+
+`nestapi db *` commands require the `prisma` CLI. If absent, the commands print a styled error panel with `pip install "nestapi-framework[prisma]"` instructions.
+
+`nestapi dev` runs `uvicorn main:fastapi_app --reload` from the cwd and prints a Rich startup banner.
+
+## Config Module
+
+```python
+# Global by default — import once in AppModule, available everywhere
+from nestapi_framework import ConfigModule, ConfigService
+
+config_module = ConfigModule.for_root(env_file=".env", is_global=True)
+
+# In any service:
+class AppService:
+    def __init__(self, config: ConfigService) -> None:
+        self._debug = config.get_bool("APP_DEBUG", default=False)
+        self._db_url = config.get_required("DATABASE_URL")
+```
+
+`ConfigService` reads from `os.environ` after loading the `.env` file on init. No `python-dotenv` dependency — the parser is 25 lines of stdlib code. `get_required` raises `NestAPIException` with the missing key name.
+
+## JWT Module
+
+```python
+from nestapi_framework import JwtModule, JwtAuthGuard, UseGuards
+
+@Module(imports=[JwtModule.for_root(secret="my-secret", is_global=False)])
+class AuthModule: pass
+
+# Protect a route:
+@Get("/profile")
+@UseGuards(JwtAuthGuard)
+async def profile(self, request: Request) -> dict:
+    return {"user": request.state.user}
+```
+
+`JwtService` and `JwtAuthGuard` require `PyJWT` at runtime (`pip install "nestapi-framework[jwt]"`). All token methods raise `NestAPIException("PyJWT is not installed. Run: pip install PyJWT")` with a clear message if the package is absent. `JwtModule.for_root` defaults to `is_global=False` — opt-in.

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from nestapi_framework.auth import JwtAuthGuard, JwtModule, JwtService
 from nestapi_framework.common import (
     BadRequestException,
     BeforeApplicationShutdown,
@@ -45,6 +46,7 @@ from nestapi_framework.concurrency import (
     RunInThreadPool,
     Timeout,
 )
+from nestapi_framework.config import ConfigModule, ConfigService, JwtConfig
 from nestapi_framework.core import AppFactory, Application, DIContainer
 from nestapi_framework.database import (
     BaseDataLoader,
@@ -75,7 +77,7 @@ from nestapi_framework.decorators import (
 )
 from nestapi_framework.typing import ApiResponse, BaseDTO, ErrorResponse, ImmutableDTO, to_camel
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "ApiResponse",
@@ -92,6 +94,8 @@ __all__ = [
     "Catch",
     "CircularDependencyException",
     "ClassProvider",
+    "ConfigModule",
+    "ConfigService",
     "ConflictException",
     "Controller",
     "CursorPageQuery",
@@ -111,6 +115,10 @@ __all__ = [
     "Injectable",
     "Interceptor",
     "InternalServerErrorException",
+    "JwtAuthGuard",
+    "JwtConfig",
+    "JwtModule",
+    "JwtService",
     "MiddlewareConsumer",
     "Module",
     "NPlusOneDetectedException",
