@@ -199,17 +199,17 @@ class AuthModule:
     pass
 ```
 
-## Wiring into `AppModule`
+## Wiring into `NestAPI`
 
 ```python
-from nestapi_framework import ConfigModule, Module
-from .auth_module import AuthModule
-from .modules.users.users_module import UsersModule
+from nestapi_framework import ConfigModule, NestAPI
+from apps.auth.app import AuthApp
+from apps.users.app import UsersApp
 
-
-@Module(imports=[ConfigModule.for_root(), AuthModule, UsersModule])
-class AppModule:
-    pass
+app = NestAPI(
+    title="My API",
+    imports=[ConfigModule.for_root()],
+).register_apps([AuthApp, UsersApp])
 ```
 
 ## Security Notes

@@ -17,17 +17,17 @@ By default `is_global=True`, so importing it once in `AppModule` makes `PrismaSe
 
 ```python
 from nestapi_framework import Module, PrismaModule
-from .modules.users.users_module import UsersModule
-from .modules.orders.orders_module import OrdersModule
+from apps.users.app import UsersApp
+from apps.orders.app import OrdersApp
 
 
 @Module(
     imports=[
         PrismaModule.for_root(log_queries=True),  # is_global=True by default
-        UsersModule,
-        OrdersModule,
+        UsersApp,
+        OrdersApp,
     ],
-    # UsersModule and OrdersModule can inject PrismaService without importing PrismaModule
+    # UsersApp and OrdersApp can inject PrismaService without importing PrismaModule
 )
 class AppModule:
     pass

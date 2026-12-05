@@ -8,10 +8,10 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NestAPI — Enterprise Architecture for FastAPI</title>
+    <title>NestAPI — Django-inspired Apps. NestJS-inspired Architecture. FastAPI-powered.</title>
     <meta
       name="description"
-      content="Bring structured, scalable, enterprise-grade architecture to FastAPI. Modular DI, Prisma ORM, N+1 prevention, and strict Pydantic v2 typing."
+      content="Build structured, maintainable FastAPI backends with Django-inspired domain apps, NestJS-inspired dependency injection and common layers, Prisma ORM, and CRUD generation."
     />
     <link rel="icon" type="image/svg+xml" href={withBase("/nestapi.svg")} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -966,11 +966,11 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
           <div>
             <div class="release-bar">
               <span class="sq-pulse"></span>
-              <span>v0.2.0 · PyPI: nestapi-framework · PEP 561 Typed · 114 Tests Passing</span>
+              <span>v0.2.0 · Django-inspired Apps + NestJS Architecture · PEP 561</span>
             </div>
 
             <h1>
-              <span class="word-reveal" style="animation-delay: 0.04s">Enterprise</span>
+              <span class="word-reveal" style="animation-delay: 0.04s">Hybrid</span>
               <span class="word-reveal serif-italic" style="animation-delay: 0.12s">
                 architecture
               </span>
@@ -980,9 +980,8 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
             </h1>
 
             <p class="hero-copy">
-              Bring structured, scalable, enterprise-grade architecture to FastAPI. Build
-              production APIs with clean modularity, powerful abstractions, and developer-first
-              workflows.
+              Django-inspired domain apps, NestJS-inspired DI and common layers, Prisma ORM, and
+              a full CRUD CLI — built on FastAPI.
             </p>
 
             <div class="hero-actions">
@@ -1007,7 +1006,7 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
             <div class="editor-bar">
               <div class="editor-tabs">
                 <span class="editor-sq"></span>
-                <span>app.py</span>
+                <span>src/app.py</span>
               </div>
               <span>PYTHON 3.11+ · ASGI</span>
             </div>
@@ -1015,26 +1014,26 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
               <div class="line-nums">
                 1<br />2<br />3<br />4<br />5<br />6<br />7<br />8<br />9<br />10<br />11<br />12<br />13<br />14<br />15<br />16<br />17<br />18
               </div>
-              <pre><code><span class="kw">from</span> nestapi_framework <span class="kw">import</span> AppFactory, Controller, Get, Injectable, Module
+              <pre><code><span class="kw">from</span> nestapi_framework <span class="kw">import</span> App, Controller, Get, Injectable, NestAPI
 
 <span class="dec">@Injectable</span>()
-<span class="kw">class</span> <span class="cls">GreetingService</span>:
-    <span class="kw">def</span> greet(self, name: str) -> dict[str, str]:
-        <span class="kw">return</span> &#123;<span class="str">"message"</span>: f<span class="str">"Hello, &#123;name&#125;!"</span>&#125;
+<span class="kw">class</span> <span class="cls">UsersService</span>:
+    <span class="kw">async def</span> find_all(self) -> list[dict[str, str]]:
+        <span class="kw">return</span> [&#123;<span class="str">"name"</span>: <span class="str">"Ada"</span>&#125;]
 
-<span class="dec">@Controller</span>(<span class="str">"/greetings"</span>, tags=[<span class="str">"Greetings"</span>])
-<span class="kw">class</span> <span class="cls">GreetingController</span>:
-    <span class="kw">def</span> __init__(self, service: <span class="cls">GreetingService</span>) -> <span class="kw">None</span>:
+<span class="dec">@Controller</span>(<span class="str">"/users"</span>, tags=[<span class="str">"Users"</span>])
+<span class="kw">class</span> <span class="cls">UsersController</span>:
+    <span class="kw">def</span> __init__(self, service: <span class="cls">UsersService</span>) -> <span class="kw">None</span>:
         self._service = service
 
-    <span class="dec">@Get</span>(<span class="str">"/&#123;name&#125;"</span>)
-    <span class="kw">async def</span> say_hello(self, name: str) -> dict[str, str]:
-        <span class="kw">return</span> self._service.greet(name)
+    <span class="dec">@Get</span>(<span class="str">"/"</span>)
+    <span class="kw">async def</span> list_users(self) -> list[dict[str, str]]:
+        <span class="kw">return await</span> self._service.find_all()
 
-<span class="dec">@Module</span>(controllers=[<span class="cls">GreetingController</span>], providers=[<span class="cls">GreetingService</span>])
-<span class="kw">class</span> <span class="cls">AppModule</span>: <span class="kw">pass</span>
+<span class="dec">@App</span>(name=<span class="str">"users"</span>, controllers=[<span class="cls">UsersController</span>], providers=[<span class="cls">UsersService</span>])
+<span class="kw">class</span> <span class="cls">UsersApp</span>: <span class="kw">pass</span>
 
-app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</span>, title=<span class="str">"NestAPI"</span>)</code></pre>
+app = <span class="cls">NestAPI</span>(title=<span class="str">"NestAPI"</span>).register_apps([<span class="cls">UsersApp</span>])</code></pre>
             </div>
           </div>
         </div>
@@ -1064,13 +1063,13 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
               </div>
               <div class="arch-stack">
                 <div class="arch-node">
-                  <strong>AppFactory.create(AppModule)</strong>
+                  <strong>NestAPI.register_apps([...])</strong>
                   <span>FastAPI + Lifespan</span>
                 </div>
                 <div class="arch-arrow">↓</div>
                 <div class="arch-node">
-                  <strong>@Module Graph & Encapsulation</strong>
-                  <span>imports / exports</span>
+                  <strong>@App &amp; @Module Graph</strong>
+                  <span>apps/ Domains · imports / exports</span>
                 </div>
                 <div class="arch-arrow">↓</div>
                 <div class="arch-node">
@@ -1079,8 +1078,8 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
                 </div>
                 <div class="arch-arrow">↓</div>
                 <div class="arch-node">
-                  <strong>PrismaService + BaseRepository</strong>
-                  <span>@Transactional() · DataLoader</span>
+                  <strong>DatabaseService + BaseRepository</strong>
+                  <span>Prisma ORM · @Transactional()</span>
                 </div>
               </div>
             </div>
@@ -1104,8 +1103,8 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
                 </div>
                 <div class="flow-step">
                   <div class="step-num">STEP 03</div>
-                  <strong>Interceptors</strong>
-                  <small>Pre/Post Handler</small>
+                  <strong>Interceptors &amp; Pipes</strong>
+                  <small>Pre/Post · PipeTransform</small>
                 </div>
                 <div class="flow-step">
                   <div class="step-num">STEP 04</div>
@@ -1127,16 +1126,16 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
               </div>
               <div class="mod-diagram">
                 <div class="mod-box root">
-                  <div class="mod-title">@Module(imports=[PrismaModule, TasksModule]) AppModule</div>
-                  <div class="mod-meta">Root composition & middleware consumer</div>
+                  <div class="mod-title">NestAPI(imports=[config_module, database_module]).register_apps([...])</div>
+                  <div class="mod-meta">Root composition &amp; global common/ layer</div>
                 </div>
                 <div class="mod-box">
-                  <div class="mod-title">PrismaModule.for_root()</div>
-                  <div class="mod-meta">exports: [PrismaService]</div>
+                  <div class="mod-title">src/apps/users · products</div>
+                  <div class="mod-meta">@App domain units</div>
                 </div>
                 <div class="mod-box">
-                  <div class="mod-title">TasksModule</div>
-                  <div class="mod-meta">controllers + private providers</div>
+                  <div class="mod-title">src/common/</div>
+                  <div class="mod-meta">Guards · Pipes · Filters</div>
                 </div>
               </div>
             </div>
@@ -1151,12 +1150,12 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
                 <div class="flow-step">
                   <div class="step-num">01 INIT</div>
                   <strong>nestapi new</strong>
-                  <small>Project scaffold</small>
+                  <small>src/ hybrid scaffold</small>
                 </div>
                 <div class="flow-step">
                   <div class="step-num">02 GEN</div>
-                  <strong>nestapi g module</strong>
-                  <small>Module + Ctrl + Svc</small>
+                  <strong>nestapi g resource</strong>
+                  <small>--crud App + DTOs</small>
                 </div>
                 <div class="flow-step">
                   <div class="step-num">03 DEV</div>
@@ -1671,7 +1670,7 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
               <span class="version-tag">v0.2.0</span>
             </div>
             <p>
-              Enterprise-grade, NestJS-inspired OOP framework for FastAPI. Published on PyPI as
+              Django-inspired Apps + NestJS-inspired Architecture for FastAPI. Published on PyPI as
               <code>nestapi-framework</code>.
             </p>
           </div>
@@ -1680,7 +1679,8 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
             <ul>
               <li><a href={withBase("/docs/getting-started")}>Getting Started</a></li>
               <li><a href={withBase("/docs/project-structure")}>Project Structure</a></li>
-              <li><a href={withBase("/docs/modules")}>Modules & @Global()</a></li>
+              <li><a href={withBase("/docs/apps")}>Apps &amp; Hybrid Architecture</a></li>
+              <li><a href={withBase("/docs/modules")}>Modules &amp; @Global()</a></li>
               <li><a href={withBase("/docs/configuration")}>Configuration</a></li>
               <li><a href={withBase("/docs/authentication")}>JWT Auth</a></li>
               <li><a href={withBase("/docs/prisma-orm")}>Prisma ORM</a></li>

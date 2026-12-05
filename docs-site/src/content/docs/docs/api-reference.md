@@ -7,8 +7,11 @@ All primary symbols are exported from `nestapi_framework` (version `0.2.0`):
 
 ## Core & Decorators
 
+- `NestAPI(*, title="NestAPI Application", version="0.1.0", imports=(), **fastapi_kwargs)`: `register_app()`, `register_apps()`, `register_shared_modules()`, `register_middleware()`, `use_global_guards()`, `use_global_interceptors()`, `use_global_filters()`, `use_global_pipes()`, `get_fastapi_instance()`, `resolve()`, `run()`
+- `discover_apps(package_name="apps") -> list[type[Any]]`
+- `@App(name=None, prefix="", description="", tags=(), imports=(), controllers=(), providers=(), exports=())`
 - `AppFactory.create(root_module, *, title="NestAPI Application", version="0.1.0", **fastapi_kwargs) -> Application`
-- `Application`: `get_fastapi_instance()`, `use_global_guards()`, `use_global_interceptors()`, `use_global_filters()`, `resolve(token, module_cls=None)`, `run(host, port)`
+- `Application`: `get_fastapi_instance()`, `use_global_guards()`, `use_global_interceptors()`, `use_global_filters()`, `use_global_pipes()`, `resolve(token, module_cls=None)`, `run(host, port)`
 - `DIContainer`: `resolve()`, `instantiate_class()`
 - `@Module(imports=(), controllers=(), providers=(), exports=())`
 - `@Global()` — mark a module's exports as application-wide
@@ -16,13 +19,14 @@ All primary symbols are exported from `nestapi_framework` (version `0.2.0`):
 - `@Injectable(scope=Scope.SINGLETON)`
 - `@Controller(prefix="", *, tags=None)`
 - `@Get`, `@Post`, `@Put`, `@Patch`, `@Delete`
-- `@UseGuards`, `@UseInterceptors`, `@UseFilters`, `@Catch`
+- `@UseGuards`, `@UseInterceptors`, `@UsePipes`, `@UseFilters`, `@Catch`
+- `@Public()`, `@Roles(*roles)`, `@SetMetadata(key, value)`, `is_public()`, `get_roles()`, `get_custom_metadata()`
 
 ## Interfaces, Providers & Lifecycle
 
 - `Scope` (`SINGLETON`, `REQUEST`, `TRANSIENT`), `HttpMethod`
 - `ClassProvider`, `ValueProvider`, `FactoryProvider`
-- `ExecutionContext`, `CanActivate`, `CallHandler`, `Interceptor`, `ExceptionFilter`
+- `ExecutionContext`, `CanActivate`, `CallHandler`, `Interceptor`, `PipeTransform`, `ArgumentMetadata`, `ExceptionFilter`
 - `NestMiddleware`, `MiddlewareConsumer`, `NestModule`
 - `OnModuleInit`, `OnApplicationBootstrap`, `OnModuleDestroy`, `BeforeApplicationShutdown`, `OnApplicationShutdown`
 
