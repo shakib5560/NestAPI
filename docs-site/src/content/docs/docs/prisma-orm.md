@@ -11,18 +11,39 @@ pip install "nestapi-framework[prisma]"
 
 ## `PrismaModule.for_root()` & `PrismaService`
 
-`PrismaModule.for_root()` registers and exports `PrismaService` (`Scope.SINGLETON`), which automatically connects on `on_module_init()` and disconnects on `on_application_shutdown()`:
+`PrismaModule.for_root()` registers and exports `PrismaService` (`Scope.SINGLETON`), which automatically connects on `on_module_init()` and disconnects on `on_application_shutdown()`.
+
+By default `is_global=True`, so importing it once in `AppModule` makes `PrismaService` available in every feature module without repeating the import:
 
 ```python
 from nestapi_framework import Module, PrismaModule
+from .modules.users.users_module import UsersModule
+from .modules.orders.orders_module import OrdersModule
 
 
 @Module(
-    imports=[PrismaModule.for_root(log_queries=True)],
+    imports=[
+        PrismaModule.for_root(log_queries=True),  # is_global=True by default
+        UsersModule,
+        OrdersModule,
+    ],
+    # UsersModule and OrdersModule can inject PrismaService without importing PrismaModule
 )
 class AppModule:
     pass
 ```
+
+```python
+PrismaModule.for_root(
+    datasource_url: str | None = None,
+    log_queries: bool = False,
+    *,
+    client_factory: Callable[[], Any] | None = None,
+    is_global: bool = True,
+) -> type[Any]
+```
+
+Pass `is_global=False` to require feature modules to explicitly import `PrismaModule`.
 
 ## Generic `BaseRepository[TModel, TCreateDTO, TUpdateDTO]`
 

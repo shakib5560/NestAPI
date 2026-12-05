@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from nestapi_framework.auth import JwtAuthGuard, JwtModule, JwtService
 from nestapi_framework.common import (
+    ArgumentMetadata,
     BadRequestException,
     BeforeApplicationShutdown,
     CallHandler,
@@ -28,6 +29,7 @@ from nestapi_framework.common import (
     OnApplicationShutdown,
     OnModuleDestroy,
     OnModuleInit,
+    PipeTransform,
     Provider,
     ProviderNotFoundException,
     Scope,
@@ -47,7 +49,7 @@ from nestapi_framework.concurrency import (
     Timeout,
 )
 from nestapi_framework.config import ConfigModule, ConfigService, JwtConfig
-from nestapi_framework.core import AppFactory, Application, DIContainer
+from nestapi_framework.core import AppFactory, Application, DIContainer, NestAPI, discover_apps
 from nestapi_framework.database import (
     BaseDataLoader,
     BaseRepository,
@@ -60,6 +62,7 @@ from nestapi_framework.database import (
     Transactional,
 )
 from nestapi_framework.decorators import (
+    App,
     Catch,
     Controller,
     Delete,
@@ -69,11 +72,18 @@ from nestapi_framework.decorators import (
     Module,
     Patch,
     Post,
+    Public,
     Put,
+    Roles,
+    SetMetadata,
     UseFilters,
     UseGuards,
     UseInterceptors,
+    UsePipes,
+    get_custom_metadata,
+    get_roles,
     is_global_module,
+    is_public,
 )
 from nestapi_framework.typing import ApiResponse, BaseDTO, ErrorResponse, ImmutableDTO, to_camel
 
@@ -81,8 +91,10 @@ __version__ = "0.2.0"
 
 __all__ = [
     "ApiResponse",
+    "App",
     "AppFactory",
     "Application",
+    "ArgumentMetadata",
     "AsyncTaskRunner",
     "BadRequestException",
     "BaseDTO",
@@ -122,6 +134,7 @@ __all__ = [
     "MiddlewareConsumer",
     "Module",
     "NPlusOneDetectedException",
+    "NestAPI",
     "NestAPIException",
     "NestMiddleware",
     "NestModule",
@@ -132,12 +145,14 @@ __all__ = [
     "OnModuleInit",
     "PaginatedResponse",
     "Patch",
+    "PipeTransform",
     "Post",
     "PrismaConfig",
     "PrismaModule",
     "PrismaService",
     "Provider",
     "ProviderNotFoundException",
+    "Public",
     "Put",
     "QueryMetric",
     "QueryMetrics",
@@ -146,8 +161,10 @@ __all__ = [
     "RequestContextData",
     "RequestContextMiddleware",
     "Retry",
+    "Roles",
     "RunInThreadPool",
     "Scope",
+    "SetMetadata",
     "Timeout",
     "Transactional",
     "UnauthorizedException",
@@ -155,8 +172,13 @@ __all__ = [
     "UseFilters",
     "UseGuards",
     "UseInterceptors",
+    "UsePipes",
     "ValueProvider",
     "__version__",
+    "discover_apps",
+    "get_custom_metadata",
+    "get_roles",
     "is_global_module",
+    "is_public",
     "to_camel",
 ]

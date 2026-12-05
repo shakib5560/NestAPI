@@ -1,13 +1,4 @@
-"""Tests for `nestapi new` project scaffolding.
-
-Covers:
-- Exit code is 0 for a sqlite project scaffold
-- Expected files are created under the scaffolded project root
-- app/main.py contains AppFactory.create
-- prisma/schema.prisma contains "sqlite"
-- .env contains DATABASE_URL
-- Generated project is importable and fastapi_app responds to GET /openapi.json
-"""
+"""Tests for `nestapi new` project scaffolding (`src/` hybrid layout)."""
 
 from __future__ import annotations
 
@@ -23,11 +14,6 @@ from nestapi_framework.cli.main import app
 runner = CliRunner()
 
 
-# ---------------------------------------------------------------------------
-# Fixtures
-# ---------------------------------------------------------------------------
-
-
 @pytest.fixture()
 def scaffolded_project(tmp_path: Path) -> Path:
     """Scaffold `test-project` with sqlite in tmp_path and return the project root."""
@@ -39,11 +25,6 @@ def scaffolded_project(tmp_path: Path) -> Path:
     return tmp_path / "test-project"
 
 
-# ---------------------------------------------------------------------------
-# Exit code and file existence
-# ---------------------------------------------------------------------------
-
-
 def test_new_project_exit_code_zero(tmp_path: Path) -> None:
     result = runner.invoke(
         app,
@@ -52,50 +33,50 @@ def test_new_project_exit_code_zero(tmp_path: Path) -> None:
     assert result.exit_code == 0
 
 
-def test_new_project_creates_app_init(scaffolded_project: Path) -> None:
-    assert (scaffolded_project / "app" / "__init__.py").exists()
+def test_new_project_creates_src_layout(scaffolded_project: Path) -> None:
+    expected = [
+        "src/main.py",
+        "src/app.py",
+        "src/apps/users/__init__.py",
+        "src/apps/users/app.py",
+        "src/apps/users/controller.py",
+        "src/apps/users/service.py",
+        "src/apps/users/dto/create_user.py",
+        "src/apps/users/dto/update_user.py",
+        "src/apps/users/entities/user.py",
+        "src/apps/users/tests/test_users.py",
+        "src/common/guards/auth_guard.py",
+        "src/common/guards/roles_guard.py",
+        "src/common/middleware/request_logger.py",
+        "src/common/interceptors/timing_interceptor.py",
+        "src/common/pipes/strip_whitespace_pipe.py",
+        "src/common/filters/http_exception_filter.py",
+        "src/common/decorators/__init__.py",
+        "src/common/exceptions/__init__.py",
+        "src/config/settings.py",
+        "src/config/environment.py",
+        "src/database/database.py",
+        "src/database/prisma_service.py",
+        "src/database/prisma_client.py",
+        "prisma/schema.prisma",
+        "tests/test_app.py",
+        ".env",
+        ".env.example",
+        ".gitignore",
+        "pyproject.toml",
+        "README.md",
+    ]
+    for rel in expected:
+        assert (scaffolded_project / rel).exists(), f"Missing {rel}"
 
 
-def test_new_project_creates_app_main(scaffolded_project: Path) -> None:
-    assert (scaffolded_project / "app" / "main.py").exists()
-
-
-def test_new_project_creates_app_module(scaffolded_project: Path) -> None:
-    assert (scaffolded_project / "app" / "app_module.py").exists()
-
-
-def test_new_project_creates_users_module(scaffolded_project: Path) -> None:
-    assert (scaffolded_project / "app" / "modules" / "users" / "users_module.py").exists()
-
-
-def test_new_project_creates_test_health(scaffolded_project: Path) -> None:
-    assert (scaffolded_project / "tests" / "test_health.py").exists()
-
-
-def test_new_project_creates_prisma_schema(scaffolded_project: Path) -> None:
-    assert (scaffolded_project / "prisma" / "schema.prisma").exists()
-
-
-def test_new_project_creates_env_file(scaffolded_project: Path) -> None:
-    assert (scaffolded_project / ".env").exists()
-
-
-def test_new_project_creates_pyproject_toml(scaffolded_project: Path) -> None:
-    assert (scaffolded_project / "pyproject.toml").exists()
-
-
-def test_new_project_creates_readme(scaffolded_project: Path) -> None:
-    assert (scaffolded_project / "README.md").exists()
-
-
-# ---------------------------------------------------------------------------
-# Content checks
-# ---------------------------------------------------------------------------
-
-
-def test_app_main_contains_app_factory_create(scaffolded_project: Path) -> None:
-    content = (scaffolded_project / "app" / "main.py").read_text()
-    assert "AppFactory.create" in content
+def test_src_main_and_app_contents(scaffolded_project: Path) -> None:
+    main_content = (scaffolded_project / "src" / "main.py").read_text()
+    app_content = (scaffolded_project / "src" / "app.py").read_text()
+    assert "fastapi_app" in main_content
+    assert "NestAPI(" in app_content
+    assert "register_apps" in app_content
+    assert "UsersApp" in app_content
 
 
 def test_prisma_schema_contains_sqlite(scaffolded_project: Path) -> None:
@@ -108,37 +89,49 @@ def test_env_file_contains_database_url(scaffolded_project: Path) -> None:
     assert "DATABASE_URL" in content
 
 
-# ---------------------------------------------------------------------------
-# Import and HTTP test
-# ---------------------------------------------------------------------------
-
-
-def test_generated_project_imports_and_responds(
+def test_generated_project_imports_and_crud_work(
     scaffolded_project: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Add the scaffolded root to sys.path, import app.main, and verify GET /openapi.json."""
-    project_root = str(scaffolded_project)
+    """Import the scaffolded project and verify OpenAPI + Users CRUD endpoints."""
+    src_dir = str(scaffolded_project / "src")
+    monkeypatch.syspath_prepend(src_dir)
 
-    # Isolate: remove any previously imported app.* modules from this or other tests
-    for key in list(sys.modules.keys()):
-        if key == "app" or key.startswith("app."):
-            del sys.modules[key]
+    # Clear cached top-level modules from any previous test runs
+    for mod_name in list(sys.modules):
+        if mod_name in ("main", "app") or mod_name.startswith(
+            ("apps", "common", "config", "database")
+        ):
+            del sys.modules[mod_name]
 
-    monkeypatch.syspath_prepend(project_root)
+    import main  # type: ignore[import-not-found]
 
-    try:
-        import app.main as main_module  # type: ignore[import]
+    with TestClient(main.fastapi_app) as client:
+        openapi_resp = client.get("/openapi.json")
+        assert openapi_resp.status_code == 200
+        assert "openapi" in openapi_resp.json()
 
-        fastapi_app = main_module.fastapi_app
-        client = TestClient(fastapi_app)
-        resp = client.get("/openapi.json")
-        assert resp.status_code == 200
-        data = resp.json()
-        assert "openapi" in data
-    finally:
-        # Clean up sys.path and modules so other tests are not affected
-        for key in list(sys.modules.keys()):
-            if key == "app" or key.startswith("app."):
-                del sys.modules[key]
-        if project_root in sys.path:
-            sys.path.remove(project_root)
+        create_resp = client.post(
+            "/users/",
+            json={"name": "Alice", "email": "alice@example.com"},
+        )
+        assert create_resp.status_code == 201
+        user_id = create_resp.json()["id"]
+
+        list_resp = client.get("/users/")
+        assert list_resp.status_code == 200
+        assert any(u["id"] == user_id for u in list_resp.json())
+
+        get_resp = client.get(f"/users/{user_id}")
+        assert get_resp.status_code == 200
+        assert get_resp.json()["email"] == "alice@example.com"
+
+        patch_resp = client.patch(f"/users/{user_id}", json={"name": "Alice Updated"})
+        assert patch_resp.status_code == 200
+        assert patch_resp.json()["name"] == "Alice Updated"
+
+        del_resp = client.delete(f"/users/{user_id}")
+        assert del_resp.status_code == 200
+        assert del_resp.json()["deleted"] is True
+
+        missing_resp = client.get(f"/users/{user_id}")
+        assert missing_resp.status_code == 404

@@ -1,37 +1,108 @@
 ---
-title: CLI Scaffolding
-description: Scaffold projects, modules, controllers, and services with the NestAPI CLI.
+title: CLI Reference
+description: Complete reference for the NestAPI CLI — scaffold projects, generate apps, CRUD resources, services, and manage the database.
 ---
 
 Installing `nestapi-framework` registers both `nestapi` and `nestapi-framework` console scripts.
 
-## Create a New Project
-
 ```bash
-nestapi new my-service
+nestapi --version
+nestapi --help
 ```
 
-This generates:
+---
 
-- `my-service/pyproject.toml` (pre-configured with `nestapi-framework>=0.1.0`)
-- `my-service/my_service/app_module.py`
-- `my-service/my_service/app_controller.py`
-- `my-service/my_service/app_service.py`
-- `my-service/main.py`
+## `nestapi new`
 
-## Generate Resources
+Scaffold a complete, runnable NestAPI project with the `src/` hybrid layout.
 
 ```bash
-# Generate a full module (users_module.py, users_controller.py, users_service.py)
-nestapi g module users
-
-# Generate an individual controller or service
-nestapi g controller orders
-nestapi g service orders
+nestapi new <project-name> [--dir PATH] [--db sqlite|postgres|mysql] [--skip-install]
 ```
 
-You can pass `--path` / `-p` to target a specific directory:
+| Option | Default | Description |
+|---|---|---|
+| `--dir` | `.` | Parent directory to create the project in |
+| `--db` | interactive | Database provider: `sqlite`, `postgres`, or `mysql` |
+| `--skip-install` | false | Skip post-scaffold next-steps hint |
+
+---
+
+## `nestapi generate` (alias `nestapi g`)
+
+Generate domain apps, CRUD resources, services, controllers, modules, and common cross-cutting components.
+
+### App
 
 ```bash
-nestapi g module billing --path src/app
+nestapi g app orders
 ```
+
+Creates `src/apps/orders/` (`__init__.py`, `app.py`, `controller.py`, `service.py`, `dto/`, `entities/`, `tests/`) and registers `OrdersApp` in `src/app.py`.
+
+### Resource & Automatic CRUD
+
+```bash
+nestapi g resource products --crud
+```
+
+Creates `src/apps/products/` with full async CRUD endpoints (`POST /products/`, `GET /products/`, `GET /products/{item_id}`, `PATCH /products/{item_id}`, `DELETE /products/{item_id}`), Pydantic DTOs (`dto/create_product.py`, `dto/update_product.py`), entity (`entities/product.py`), `service.py`, `controller.py`, `app.py`, and `tests/test_products.py`.
+
+Pass `--no-crud` to generate a minimal app without CRUD endpoints.
+
+### Service
+
+```bash
+nestapi g service notifications
+nestapi g service users/auth
+```
+
+Supports both top-level services and nested app services (e.g. `src/apps/users/auth_service.py`).
+
+### Controller & Module
+
+```bash
+nestapi g controller users/profile
+nestapi g module legacy_orders
+```
+
+### Common Cross-Cutting Components
+
+When run inside a scaffolded project, these generate directly into `src/common/<type>s/` (or into `--path` if specified):
+
+```bash
+nestapi g guard jwt_auth
+nestapi g middleware correlation
+nestapi g interceptor logging
+nestapi g pipe trim
+nestapi g filter http_error
+```
+
+---
+
+## `nestapi dev`
+
+Start the Uvicorn development server. Automatically detects `src/main.py` (`--app-dir src`), `app/main.py`, or `main.py`.
+
+```bash
+nestapi dev [--host 127.0.0.1] [--port 8000] [--reload/--no-reload]
+```
+
+---
+
+## `nestapi db`
+
+Wrappers around the Python Prisma CLI (requires `pip install "nestapi-framework[prisma]"`):
+
+```bash
+nestapi db generate   # prisma generate
+nestapi db migrate    # prisma migrate dev
+nestapi db push       # prisma db push
+nestapi db studio     # prisma studio
+```
+
+---
+
+## `nestapi build`
+
+Build wheel and source distributions using `python -m build`.

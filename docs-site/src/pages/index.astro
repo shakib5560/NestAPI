@@ -945,7 +945,7 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
         <a href={withBase("/")} class="brand">
           <img src={withBase("/nestapi_white.svg")} alt="NestAPI" />
           <span>NestAPI</span>
-          <span class="version-tag">v0.1.0</span>
+          <span class="version-tag">v0.2.0</span>
         </a>
         <nav class="nav-links">
           <a href={withBase("/docs/getting-started")}>Documentation</a>
@@ -966,7 +966,7 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
           <div>
             <div class="release-bar">
               <span class="sq-pulse"></span>
-              <span>v0.1.0 · PyPI: nestapi-framework · PEP 561 Typed</span>
+              <span>v0.2.0 · PyPI: nestapi-framework · PEP 561 Typed · 114 Tests Passing</span>
             </div>
 
             <h1>
@@ -1159,14 +1159,14 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
                   <small>Module + Ctrl + Svc</small>
                 </div>
                 <div class="flow-step">
-                  <div class="step-num">03 VERIFY</div>
-                  <strong>mypy & pytest</strong>
-                  <small>Strict type checks</small>
+                  <div class="step-num">03 DEV</div>
+                  <strong>nestapi dev</strong>
+                  <small>Uvicorn + hot reload</small>
                 </div>
                 <div class="flow-step">
                   <div class="step-num">04 SHIP</div>
-                  <strong>app.run()</strong>
-                  <small>Uvicorn ASGI</small>
+                  <strong>nestapi build</strong>
+                  <small>Wheel distribution</small>
                 </div>
               </div>
             </div>
@@ -1270,6 +1270,33 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
                 <code>/openapi.json</code> schemas remain 100% accurate.
               </p>
             </div>
+            <div class="feature-cell">
+              <div class="feature-cat">11 · Modularity</div>
+              <h3>Global Modules (<code>@Global()</code>)</h3>
+              <p>
+                Mark a module's exports as application-wide. Import <code>ConfigModule</code> or
+                <code>PrismaModule</code> once in <code>AppModule</code> — every other module
+                receives the providers automatically.
+              </p>
+            </div>
+            <div class="feature-cell">
+              <div class="feature-cat">12 · Infrastructure</div>
+              <h3>Built-in Configuration</h3>
+              <p>
+                <code>ConfigService</code> reads <code>.env</code> files and environment variables
+                with no extra dependencies. <code>get</code>, <code>get_int</code>,
+                <code>get_bool</code>, <code>get_required</code>, and environment checks built in.
+              </p>
+            </div>
+            <div class="feature-cell">
+              <div class="feature-cat">13 · Auth</div>
+              <h3>JWT Authentication</h3>
+              <p>
+                Optional <code>JwtModule.for_root()</code> provides <code>JwtService</code> and
+                <code>JwtAuthGuard</code>. Plug-in Bearer token auth with decoded payload stored in
+                <code>request.state.user</code>.
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -1286,7 +1313,7 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
           </h2>
           <p class="section-desc">
             Real in-process ASGI measurements and strict verification metrics from the
-            <code>nestapi-framework</code> v0.1.0 test suite.
+            <code>nestapi-framework</code> v0.2.0 test suite.
           </p>
 
           <div class="metrics-grid">
@@ -1308,15 +1335,15 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
             </div>
             <div class="metric-cell">
               <div class="metric-num">
-                <span class="counter" data-target="21" data-decimals="0">21</span>
-                <span class="accent">/ 21</span>
+                <span class="counter" data-target="114" data-decimals="0">114</span>
+                <span class="accent">/ 114</span>
               </div>
               <div class="metric-title">Passing Suite Tests</div>
-              <div class="metric-note">DI, AOP, Prisma, DataLoader & Async</div>
+              <div class="metric-note">DI, AOP, Prisma, CLI, Config & JWT</div>
             </div>
             <div class="metric-cell">
               <div class="metric-num">
-                <span class="counter" data-target="35" data-decimals="0">35</span>
+                <span class="counter" data-target="39" data-decimals="0">39</span>
                 <span class="accent">files</span>
               </div>
               <div class="metric-title">MyPy Strict Verified</div>
@@ -1419,6 +1446,20 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
                   <td class="no">—</td>
                   <td class="no">—</td>
                 </tr>
+                <tr>
+                  <td>Application-Wide Global Modules</td>
+                  <td class="yes col-nest">✓ <code>@Global()</code></td>
+                  <td class="no">—</td>
+                  <td class="no">—</td>
+                  <td class="no">—</td>
+                </tr>
+                <tr>
+                  <td>Built-in Config &amp; JWT Auth Modules</td>
+                  <td class="yes col-nest">✓ ConfigModule / JwtModule</td>
+                  <td class="no">—</td>
+                  <td>Partial</td>
+                  <td class="no">—</td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -1510,8 +1551,8 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
               <span>Type-safe client & transactions</span>
             </div>
             <div class="stack-cell">
-              <strong>Typer CLI</strong>
-              <span>Project & resource scaffolding</span>
+              <strong>Typer + Rich</strong>
+              <span>Full-featured developer CLI</span>
             </div>
             <div class="stack-cell">
               <strong>AnyIO & TaskGroup</strong>
@@ -1582,6 +1623,16 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
               <strong>Advanced Guides</strong>
               <span>DataLoaders, N+1 Profiler, Concurrency & Strict DTOs.</span>
             </a>
+            <a href={withBase("/docs/configuration")} class="journey-card">
+              <div class="j-idx">09 · CONFIG</div>
+              <strong>Configuration</strong>
+              <span>ConfigModule, ConfigService, and .env variable management.</span>
+            </a>
+            <a href={withBase("/docs/authentication")} class="journey-card">
+              <div class="j-idx">10 · AUTH</div>
+              <strong>Authentication & JWT</strong>
+              <span>JwtModule, JwtService, and JwtAuthGuard for Bearer token auth.</span>
+            </a>
           </div>
         </div>
       </section>
@@ -1617,7 +1668,7 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
             <div class="brand" style="margin-bottom: 12px;">
               <img src={withBase("/nestapi_white.svg")} alt="NestAPI" />
               <span>NestAPI</span>
-              <span class="version-tag">v0.1.0</span>
+              <span class="version-tag">v0.2.0</span>
             </div>
             <p>
               Enterprise-grade, NestJS-inspired OOP framework for FastAPI. Published on PyPI as
@@ -1628,7 +1679,10 @@ app = <span class="cls">AppFactory</span>.create(<span class="cls">AppModule</sp
             <h4>Documentation</h4>
             <ul>
               <li><a href={withBase("/docs/getting-started")}>Getting Started</a></li>
-              <li><a href={withBase("/docs/modules")}>Modules & DI</a></li>
+              <li><a href={withBase("/docs/project-structure")}>Project Structure</a></li>
+              <li><a href={withBase("/docs/modules")}>Modules & @Global()</a></li>
+              <li><a href={withBase("/docs/configuration")}>Configuration</a></li>
+              <li><a href={withBase("/docs/authentication")}>JWT Auth</a></li>
               <li><a href={withBase("/docs/prisma-orm")}>Prisma ORM</a></li>
               <li><a href={withBase("/docs/api-reference")}>API Reference</a></li>
             </ul>

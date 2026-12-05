@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import builtins
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
@@ -62,6 +63,23 @@ class ExceptionFilter(ABC):
     @abstractmethod
     async def catch(self, exception: Exception, context: ExecutionContext) -> Any:
         """Handle the raised exception and return a Response or JSON-serializable body."""
+
+
+@dataclass(frozen=True, slots=True)
+class ArgumentMetadata:
+    """Metadata describing a controller method parameter passed to a Pipe."""
+
+    type: str
+    metatype: builtins.type[Any] | None = None
+    data: str | None = None
+
+
+class PipeTransform(ABC):
+    """Pipe interface for transforming or validating controller handler arguments."""
+
+    @abstractmethod
+    async def transform(self, value: Any, metadata: ArgumentMetadata) -> Any:
+        """Transform or validate `value` before it reaches the route handler."""
 
 
 class NestMiddleware(ABC):

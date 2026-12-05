@@ -17,6 +17,7 @@ from nestapi_framework.common.exceptions import (
     UnprocessableEntityException,
 )
 from nestapi_framework.common.interfaces import (
+    ArgumentMetadata,
     CallHandler,
     CanActivate,
     ClassProvider,
@@ -27,6 +28,7 @@ from nestapi_framework.common.interfaces import (
     MiddlewareConsumer,
     NestMiddleware,
     NestModule,
+    PipeTransform,
     Provider,
     ValueProvider,
 )
@@ -39,6 +41,7 @@ from nestapi_framework.common.lifecycle import (
 )
 
 __all__ = [
+    "ArgumentMetadata",
     "BadRequestException",
     "BeforeApplicationShutdown",
     "CallHandler",
@@ -65,6 +68,7 @@ __all__ = [
     "OnApplicationShutdown",
     "OnModuleDestroy",
     "OnModuleInit",
+    "PipeTransform",
     "Provider",
     "ProviderNotFoundException",
     "Scope",

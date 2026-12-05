@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -10,6 +11,48 @@ from rich.panel import Panel
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
 from nestapi_framework import __version__
+from nestapi_framework.cli.templates import (
+    APP_CONTROLLER_TEMPLATE,
+    APP_SERVICE_TEMPLATE,
+    APP_TEMPLATE,
+    APP_TEST_TEMPLATE,
+    CRUD_CONTROLLER_TEMPLATE,
+    CRUD_CREATE_DTO_TEMPLATE,
+    CRUD_ENTITY_TEMPLATE,
+    CRUD_SERVICE_TEMPLATE,
+    CRUD_TEST_TEMPLATE,
+    CRUD_UPDATE_DTO_TEMPLATE,
+    DB_URLS,
+    GITIGNORE,
+    PRISMA_SCHEMAS,
+    S_APP,
+    S_AUTH_GUARD,
+    S_COMMON_DECORATORS,
+    S_COMMON_EXCEPTIONS,
+    S_CONFIG_ENV,
+    S_CONFIG_SETTINGS,
+    S_DB_CLIENT,
+    S_DB_MODULE,
+    S_DB_PRISMA_SERVICE,
+    S_HTTP_FILTER,
+    S_MAIN,
+    S_REQUEST_LOGGER,
+    S_ROLES_GUARD,
+    S_STRIP_PIPE,
+    S_TEST_APP,
+    S_TIMING,
+    S_USERS_APP,
+    S_USERS_CONTROLLER,
+    S_USERS_CREATE_DTO,
+    S_USERS_ENTITY,
+    S_USERS_SERVICE,
+    S_USERS_TEST,
+    S_USERS_UPDATE_DTO,
+    STANDALONE_TEMPLATES,
+    pascal_case,
+    singular_name,
+    snake_case,
+)
 
 console = Console()
 
@@ -18,13 +61,13 @@ console = Console()
 # ---------------------------------------------------------------------------
 app = typer.Typer(
     name="nestapi",
-    help="NestAPI CLI — scaffold enterprise-grade FastAPI applications.",
+    help="NestAPI CLI — Django-inspired Apps + NestJS-inspired Architecture + FastAPI.",
     invoke_without_command=True,
     no_args_is_help=False,
 )
 generate_app = typer.Typer(
     name="generate",
-    help="Generate NestAPI resources.",
+    help="Generate NestAPI apps, resources, services, controllers, and common components.",
     no_args_is_help=True,
 )
 db_app = typer.Typer(name="db", help="Prisma database commands.", no_args_is_help=True)
@@ -32,16 +75,26 @@ app.add_typer(generate_app, name="generate")
 app.add_typer(generate_app, name="g", hidden=True)
 app.add_typer(db_app, name="db")
 
+_VALID_SEGMENT_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_-]*$")
+
 
 # ---------------------------------------------------------------------------
 # Utility helpers
 # ---------------------------------------------------------------------------
-def _pascal(name: str) -> str:
-    return "".join(p.capitalize() for p in name.replace("-", "_").split("_") if p)
-
-
-def _snake(name: str) -> str:
-    return name.replace("-", "_").lower()
+def _validate_name(raw_name: str) -> list[str]:
+    """Validate and split a component name (supports `app/component` syntax)."""
+    parts = [p.strip() for p in raw_name.strip("/").split("/") if p.strip()]
+    if not parts or len(parts) > 2:
+        _error(
+            f"Invalid name '{raw_name}'. Use 'name' (e.g. users) or 'app/name' (e.g. users/auth)."
+        )
+    for part in parts:
+        if not _VALID_SEGMENT_RE.match(part):
+            _error(
+                f"Invalid identifier '{part}'. "
+                "Start with a letter and use only letters, digits, '-' or '_'."
+            )
+    return parts
 
 
 def _write_file(path: Path, content: str) -> None:
@@ -59,415 +112,76 @@ def _error(msg: str, code: int = 1) -> None:
 
 
 def _check_prisma() -> None:
-    if subprocess.run(["prisma", "--version"], capture_output=True).returncode != 0:
+    try:
+        proc = subprocess.run(["prisma", "--version"], capture_output=True)
+    except FileNotFoundError:
+        _error(
+            'Prisma CLI not found.\n\nInstall it with:\n  pip install "nestapi-framework[prisma]"'
+        )
+    if proc.returncode != 0:
         _error(
             'Prisma CLI not found.\n\nInstall it with:\n  pip install "nestapi-framework[prisma]"'
         )
 
 
-# ---------------------------------------------------------------------------
-# Generator templates (keyed by artifact type)
-# ---------------------------------------------------------------------------
-_TEMPLATES: dict[str, str] = {
-    "guard": """\
-from __future__ import annotations
-
-from nestapi_framework import CanActivate, ExecutionContext, Injectable
-
-
-@Injectable()
-class {Pascal}Guard(CanActivate):
-    async def can_activate(self, context: ExecutionContext) -> bool:
-        # TODO: implement guard logic
-        return True
-""",
-    "middleware": """\
-from __future__ import annotations
-
-from collections.abc import Awaitable, Callable
-
-from fastapi import Request, Response
-
-from nestapi_framework import Injectable, NestMiddleware
-
-
-@Injectable()
-class {Pascal}Middleware(NestMiddleware):
-    async def use(
-        self,
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
-        # TODO: implement middleware logic
-        return await call_next(request)
-""",
-    "interceptor": """\
-from __future__ import annotations
-
-from typing import Any
-
-from nestapi_framework import CallHandler, ExecutionContext, Injectable, Interceptor
-
-
-@Injectable()
-class {Pascal}Interceptor(Interceptor):
-    async def intercept(self, context: ExecutionContext, next_handler: CallHandler) -> Any:
-        # TODO: implement pre-logic
-        result = await next_handler.handle()
-        # TODO: implement post-logic
-        return result
-""",
-    "pipe": """\
-from __future__ import annotations
-
-from nestapi_framework import Injectable
-
-
-@Injectable()
-class {Pascal}Pipe:
-    \"\"\"Validation / transformation pipe.\"\"\"
-
-    def transform(self, value: object) -> object:
-        # TODO: implement pipe transformation
-        return value
-""",
-    "service": """\
-from __future__ import annotations
-
-from nestapi_framework import Injectable
-
-
-@Injectable()
-class {Pascal}Service:
-    \"\"\"Business logic for {snake}.\"\"\"
-
-    def find_all(self) -> list[dict[str, str]]:
-        return [{{"resource": "{snake}", "status": "ok"}}]
-""",
-    "controller": """\
-from __future__ import annotations
-
-from nestapi_framework import Controller, Get
-
-from .{snake}_service import {Pascal}Service
-
-
-@Controller("/{snake}", tags=["{Pascal}"])
-class {Pascal}Controller:
-    def __init__(self, service: {Pascal}Service) -> None:
-        self._service = service
-
-    @Get("/")
-    async def find_all(self) -> list[dict[str, str]]:
-        return self._service.find_all()
-""",
-    "module": """\
-from __future__ import annotations
-
-from nestapi_framework import Module
-
-from .{snake}_controller import {Pascal}Controller
-from .{snake}_service import {Pascal}Service
-
-
-@Module(
-    controllers=[{Pascal}Controller],
-    providers=[{Pascal}Service],
-    exports=[{Pascal}Service],
-)
-class {Pascal}Module:
-    pass
-""",
-}
-
-
-def _render(key: str, pascal: str, snake: str) -> str:
-    return _TEMPLATES[key].format(Pascal=pascal, snake=snake)
-
-
-# ---------------------------------------------------------------------------
-# Scaffold content: module-level strings so ruff line-length applies to code
-# ---------------------------------------------------------------------------
-_PRISMA_BODY = """\
-generator client {{
-  provider             = "prisma-client-py"
-  interface            = "asyncio"
-  recursive_type_depth = 5
-}}
-
-model User {{
-  id        Int      @id @default(autoincrement())
-  name      String
-  email     String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}}
-"""
-_PRISMA_SCHEMA: dict[str, str] = {
-    k: (
-        f'datasource db {{\n  provider = "{k}"\n  url      = env("DATABASE_URL")\n}}\n\n'
-        + _PRISMA_BODY
-    )
-    for k in ("sqlite", "postgresql", "mysql")
-}
-
-_DB_URL: dict[str, str] = {
-    "sqlite": 'DATABASE_URL="file:./dev.db"',
-    "postgresql": 'DATABASE_URL="postgresql://user:password@localhost:5432/{project}"',
-    "mysql": 'DATABASE_URL="mysql://user:password@localhost:3306/{project}"',
-}
-
-_GITIGNORE = (
-    "__pycache__/\n*.pyc\n*.pyo\n.venv/\nvenv/\n.env\n*.db\n*.sqlite\n"
-    "dist/\nbuild/\n*.egg-info/\n.mypy_cache/\n.ruff_cache/\n"
-    ".pytest_cache/\nnode_modules/\nprisma/migrations/\n"
-)
-
-# Scaffold source-file content stored as module-level variables
-_S_APP_MAIN = """\
-from __future__ import annotations
-
-from nestapi_framework import AppFactory
-
-from .app_module import AppModule
-
-app = AppFactory.create(AppModule, title="{pascal} API", version="0.1.0")
-fastapi_app = app.get_fastapi_instance()
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8000)
-"""
-
-_S_APP_MODULE = """\
-from __future__ import annotations
-
-from nestapi_framework import MiddlewareConsumer, Module, NestModule
-
-from .common.middleware.request_logger import RequestLoggerMiddleware
-from .config.settings import config_module
-from .modules.users.users_module import UsersModule
-
-
-@Module(
-    imports=[config_module, UsersModule],
-    providers=[RequestLoggerMiddleware],
-)
-class AppModule(NestModule):
-    def configure(self, consumer: MiddlewareConsumer) -> None:
-        consumer.apply(RequestLoggerMiddleware).for_routes("*")
-"""
-
-_S_SETTINGS = """\
-from __future__ import annotations
-
-from nestapi_framework import ConfigModule
-
-config_module = ConfigModule.for_root(env_file=".env", is_global=True)
-"""
-
-_S_AUTH_GUARD = """\
-from __future__ import annotations
-
-from nestapi_framework import CanActivate, ExecutionContext, Injectable, UnauthorizedException
-
-
-@Injectable()
-class PlaceholderAuthGuard(CanActivate):
-    \"\"\"Replace with JwtAuthGuard from nestapi_framework once JWT is configured.\"\"\"
-
-    async def can_activate(self, context: ExecutionContext) -> bool:
-        api_key = context.get_request().headers.get("X-API-Key")
-        if not api_key:
-            raise UnauthorizedException("Missing X-API-Key header")
-        return True
-"""
-
-_S_REQUEST_LOGGER = """\
-from __future__ import annotations
-
-import logging
-from collections.abc import Awaitable, Callable
-
-from fastapi import Request, Response
-
-from nestapi_framework import Injectable, NestMiddleware
-
-logger = logging.getLogger("app.middleware")
-
-
-@Injectable()
-class RequestLoggerMiddleware(NestMiddleware):
-    async def use(
-        self,
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
-        logger.info("%s %s", request.method, request.url.path)
-        response = await call_next(request)
-        return response
-"""
-
-_S_TIMING = """\
-from __future__ import annotations
-
-import time
-from typing import Any
-
-from nestapi_framework import CallHandler, ExecutionContext, Injectable, Interceptor
-
-
-@Injectable()
-class TimingInterceptor(Interceptor):
-    async def intercept(self, context: ExecutionContext, next_handler: CallHandler) -> Any:
-        start = time.perf_counter()
-        result = await next_handler.handle()
-        elapsed = (time.perf_counter() - start) * 1000
-        context.get_request().state.elapsed_ms = elapsed
-        return result
-"""
-
-_S_HTTP_FILTER = """\
-from __future__ import annotations
-
-from fastapi.responses import JSONResponse
-
-from nestapi_framework import Catch, ExceptionFilter, ExecutionContext, HttpException
-
-
-@Catch(HttpException)
-class HttpExceptionFilter(ExceptionFilter):
-    async def catch(self, exception: Exception, context: ExecutionContext) -> JSONResponse:
-        exc = exception if isinstance(exception, HttpException) else HttpException(500)
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={"statusCode": exc.status_code, "message": str(exc.detail)},
-        )
-"""
-
-_S_USERS_SCHEMA = """\
-from __future__ import annotations
-
-from pydantic import BaseModel, Field
-
-
-class CreateUserDto(BaseModel):
-    name: str = Field(..., min_length=1, max_length=100)
-    email: str = Field(..., min_length=3, max_length=200)
-
-
-class UserOut(BaseModel):
-    id: int
-    name: str
-    email: str
-"""
-
-_S_USERS_SERVICE = """\
-from __future__ import annotations
-
-from nestapi_framework import Injectable, NotFoundException
-
-from .users_schema import CreateUserDto, UserOut
-
-
-@Injectable()
-class UsersService:
-    def __init__(self) -> None:
-        self._store: dict[int, UserOut] = {}
-        self._next_id = 1
-
-    def find_all(self) -> list[UserOut]:
-        return list(self._store.values())
-
-    def find_by_id(self, user_id: int) -> UserOut:
-        user = self._store.get(user_id)
-        if user is None:
-            raise NotFoundException(f"User {user_id} not found")
-        return user
-
-    def create(self, dto: CreateUserDto) -> UserOut:
-        user = UserOut(id=self._next_id, name=dto.name, email=dto.email)
-        self._store[self._next_id] = user
-        self._next_id += 1
-        return user
-"""
-
-_S_USERS_CONTROLLER = """\
-from __future__ import annotations
-
-from nestapi_framework import Controller, Delete, Get, Post
-
-from .users_schema import CreateUserDto, UserOut
-from .users_service import UsersService
-
-
-@Controller("/users", tags=["Users"])
-class UsersController:
-    def __init__(self, users_service: UsersService) -> None:
-        self._users_service = users_service
-
-    @Get("/")
-    async def find_all(self) -> list[UserOut]:
-        return self._users_service.find_all()
-
-    @Get("/{user_id}")
-    async def find_one(self, user_id: int) -> UserOut:
-        return self._users_service.find_by_id(user_id)
-
-    @Post("/", status_code=201)
-    async def create(self, body: CreateUserDto) -> UserOut:
-        return self._users_service.create(body)
-
-    @Delete("/{user_id}")
-    async def delete(self, user_id: int) -> dict[str, bool]:
-        self._users_service.find_by_id(user_id)
-        return {"deleted": True}
-"""
-
-_S_USERS_MODULE = """\
-from __future__ import annotations
-
-from nestapi_framework import Module
-
-from .users_controller import UsersController
-from .users_service import UsersService
-
-
-@Module(
-    controllers=[UsersController],
-    providers=[UsersService],
-    exports=[UsersService],
-)
-class UsersModule:
-    pass
-"""
-
-_S_TEST_HEALTH = """\
-from __future__ import annotations
-
-from fastapi.testclient import TestClient
-
-from app.main import fastapi_app
-
-
-def test_root_redirects_or_docs_available() -> None:
-    client = TestClient(fastapi_app)
-    # /openapi.json should always be available
-    r = client.get("/openapi.json")
-    assert r.status_code == 200
-    assert "openapi" in r.json()
-
-
-def test_users_endpoint_returns_list() -> None:
-    client = TestClient(fastapi_app)
-    r = client.get("/users/")
-    assert r.status_code == 200
-    assert isinstance(r.json(), list)
-"""
+def _find_project_root(start: Path | None = None) -> Path | None:
+    """Return project root if `src/apps` exists in `start` (defaults to cwd)."""
+    base = start or Path.cwd()
+    if (base / "src" / "apps").is_dir():
+        return base
+    return None
+
+
+def _resolve_apps_base(path: Path | None, project_root: Path | None) -> Path:
+    if path is not None:
+        return path
+    return project_root / "src" / "apps" if project_root else Path(".")
+
+
+def _auto_register_app(project_root: Path, app_snake: str, app_pascal: str) -> None:
+    """Safely add `<Pascal>App` to `src/app.py`'s `app.register_apps([...])` if present."""
+    app_file = project_root / "src" / "app.py"
+    if not app_file.is_file():
+        return
+    content = app_file.read_text(encoding="utf-8")
+    import_line = f"from apps.{app_snake}.app import {app_pascal}App"
+    class_name = f"{app_pascal}App"
+
+    if import_line in content and class_name in content:
+        return
+
+    updated = content
+    if import_line not in updated:
+        # Insert after the last `from apps.` import or before `from common.` / `def create_app`
+        lines = updated.splitlines(keepends=True)
+        insert_idx = None
+        for idx, line in enumerate(lines):
+            if line.startswith("from apps."):
+                insert_idx = idx + 1
+        if insert_idx is None:
+            for idx, line in enumerate(lines):
+                if line.startswith(("from common.", "from config.", "def create_app")):
+                    insert_idx = idx
+                    break
+        if insert_idx is not None:
+            lines.insert(insert_idx, import_line + "\n")
+            updated = "".join(lines)
+
+    pattern = re.compile(r"(app\.register_apps\(\[\s*)(.*?)(\s*\]\))", re.DOTALL)
+    match = pattern.search(updated)
+    if match and class_name not in match.group(2):
+        body = match.group(2).rstrip()
+        if body and not body.endswith(","):
+            body += ","
+        new_body = f"{body}\n        {class_name}," if body else f"\n        {class_name},"
+        updated = updated[: match.start(2)] + new_body + updated[match.end(2) :]
+        app_file.write_text(updated, encoding="utf-8")
+        console.print(f"[cyan]UPDATE[/]  {app_file} (registered {class_name})")
 
 
 def _scaffold_files(root: Path, project: str, pascal: str, db: str) -> list[tuple[Path, str]]:
     """Return (path, content) pairs for a full new-project scaffold."""
-    db_url = _DB_URL[db].format(project=project)
+    db_url = DB_URLS[db].format(project=project)
     env = (
         f"APP_NAME={project}\nAPP_ENV=development\nAPP_DEBUG=true\n"
         f"APP_HOST=127.0.0.1\nAPP_PORT=8000\n\n{db_url}\n\n"
@@ -477,7 +191,7 @@ def _scaffold_files(root: Path, project: str, pascal: str, db: str) -> list[tupl
     env_example = (
         "APP_NAME=your_project\nAPP_ENV=development\nAPP_DEBUG=true\n"
         "APP_HOST=127.0.0.1\nAPP_PORT=8000\n\n"
-        + _DB_URL[db].format(project="mydb")
+        + DB_URLS[db].format(project="mydb")
         + '\n\nJWT_SECRET="your-secret-here"\n'
         "JWT_ACCESS_TOKEN_EXPIRE=30\nJWT_REFRESH_TOKEN_EXPIRE=7\n"
     )
@@ -490,59 +204,86 @@ def _scaffold_files(root: Path, project: str, pascal: str, db: str) -> list[tupl
         'version = "0.1.0"\n'
         'requires-python = ">=3.11"\n'
         "dependencies = [\n"
-        '    "nestapi-framework>=0.1.0",\n'
+        '    "nestapi-framework>=0.2.0",\n'
         "]\n\n"
         "[project.optional-dependencies]\n"
         'prisma = ["nestapi-framework[prisma]"]\n'
         'dev = ["pytest>=8.0.0", "pytest-asyncio>=0.23.0", "httpx>=0.27.0"]\n\n'
         "[tool.pytest.ini_options]\n"
         'asyncio_mode = "auto"\n'
+        'pythonpath = ["src", "."]\n'
     )
     readme = (
         f"# {pascal} API\n\n"
         "A NestAPI project scaffolded with `nestapi new`.\n\n"
+        "## Architecture\n\n"
+        "- `src/main.py` — ASGI entrypoint (`fastapi_app`)\n"
+        "- `src/app.py` — `NestAPI` app registration & global middleware/interceptors/filters\n"
+        "- `src/apps/` — Django-inspired independent business domain apps\n"
+        "- `src/common/` — NestJS-inspired reusable guards, middleware, interceptors, "
+        "pipes, filters, decorators, and exceptions\n"
+        "- `src/config/` — environment and configuration management\n"
+        "- `src/database/` — centralized Prisma client & `DatabaseService` lifecycle\n"
+        "- `prisma/schema.prisma` — Prisma schema\n"
+        "- `tests/` — integration test suite\n\n"
         "## Running the development server\n\n"
         "```bash\nnestapi dev\n```\n\n"
+        "## Generating apps and CRUD resources\n\n"
+        "```bash\n"
+        "nestapi g app orders\n"
+        "nestapi g service users/auth\n"
+        "nestapi g resource products --crud\n"
+        "```\n\n"
         "## Running tests\n\n"
         "```bash\npytest\n```\n\n"
-        "## Project structure\n\n"
-        "- `app/` — application source code\n"
-        "- `app/modules/` — feature modules\n"
-        "- `app/common/` — guards, middleware, interceptors, filters, pipes\n"
-        "- `prisma/` — Prisma schema\n"
-        "- `tests/` — test suite\n\n"
         "## Database\n\n"
-        f"This project uses **{db}**. "
-        "Set `DATABASE_URL` in `.env` before running migrations.\n"
+        f"This project is configured for **{db}**. "
+        "Set `DATABASE_URL` in `.env`, install `nestapi-framework[prisma]`, "
+        "and run `nestapi db generate && nestapi db push`.\n"
     )
     return [
-        (root / "app/__init__.py", ""),
-        (root / "app/main.py", _S_APP_MAIN.format(pascal=pascal)),
-        (root / "app/app_module.py", _S_APP_MODULE),
-        (root / "app/config/__init__.py", ""),
-        (root / "app/config/settings.py", _S_SETTINGS),
-        (root / "app/common/__init__.py", ""),
-        (root / "app/common/guards/__init__.py", ""),
-        (root / "app/common/guards/auth_guard.py", _S_AUTH_GUARD),
-        (root / "app/common/middleware/__init__.py", ""),
-        (root / "app/common/middleware/request_logger.py", _S_REQUEST_LOGGER),
-        (root / "app/common/interceptors/__init__.py", ""),
-        (root / "app/common/interceptors/timing_interceptor.py", _S_TIMING),
-        (root / "app/common/filters/__init__.py", ""),
-        (root / "app/common/filters/http_exception_filter.py", _S_HTTP_FILTER),
-        (root / "app/common/pipes/__init__.py", ""),
-        (root / "app/modules/__init__.py", ""),
-        (root / "app/modules/users/__init__.py", ""),
-        (root / "app/modules/users/users_schema.py", _S_USERS_SCHEMA),
-        (root / "app/modules/users/users_service.py", _S_USERS_SERVICE),
-        (root / "app/modules/users/users_controller.py", _S_USERS_CONTROLLER),
-        (root / "app/modules/users/users_module.py", _S_USERS_MODULE),
-        (root / "prisma/schema.prisma", _PRISMA_SCHEMA[db]),
+        (root / "src/__init__.py", ""),
+        (root / "src/main.py", S_MAIN),
+        (root / "src/app.py", S_APP.format(pascal=pascal)),
+        (root / "src/config/__init__.py", ""),
+        (root / "src/config/environment.py", S_CONFIG_ENV.format(project=project)),
+        (root / "src/config/settings.py", S_CONFIG_SETTINGS),
+        (root / "src/database/__init__.py", ""),
+        (root / "src/database/prisma_client.py", S_DB_CLIENT),
+        (root / "src/database/prisma_service.py", S_DB_PRISMA_SERVICE),
+        (root / "src/database/database.py", S_DB_MODULE),
+        (root / "src/common/__init__.py", ""),
+        (root / "src/common/guards/__init__.py", ""),
+        (root / "src/common/guards/auth_guard.py", S_AUTH_GUARD),
+        (root / "src/common/guards/roles_guard.py", S_ROLES_GUARD),
+        (root / "src/common/middleware/__init__.py", ""),
+        (root / "src/common/middleware/request_logger.py", S_REQUEST_LOGGER),
+        (root / "src/common/interceptors/__init__.py", ""),
+        (root / "src/common/interceptors/timing_interceptor.py", S_TIMING),
+        (root / "src/common/pipes/__init__.py", ""),
+        (root / "src/common/pipes/strip_whitespace_pipe.py", S_STRIP_PIPE),
+        (root / "src/common/filters/__init__.py", ""),
+        (root / "src/common/filters/http_exception_filter.py", S_HTTP_FILTER),
+        (root / "src/common/decorators/__init__.py", S_COMMON_DECORATORS),
+        (root / "src/common/exceptions/__init__.py", S_COMMON_EXCEPTIONS),
+        (root / "src/apps/__init__.py", ""),
+        (root / "src/apps/users/__init__.py", ""),
+        (root / "src/apps/users/app.py", S_USERS_APP),
+        (root / "src/apps/users/controller.py", S_USERS_CONTROLLER),
+        (root / "src/apps/users/service.py", S_USERS_SERVICE),
+        (root / "src/apps/users/dto/__init__.py", ""),
+        (root / "src/apps/users/dto/create_user.py", S_USERS_CREATE_DTO),
+        (root / "src/apps/users/dto/update_user.py", S_USERS_UPDATE_DTO),
+        (root / "src/apps/users/entities/__init__.py", ""),
+        (root / "src/apps/users/entities/user.py", S_USERS_ENTITY),
+        (root / "src/apps/users/tests/__init__.py", ""),
+        (root / "src/apps/users/tests/test_users.py", S_USERS_TEST),
+        (root / "prisma/schema.prisma", PRISMA_SCHEMAS[db]),
         (root / "tests/__init__.py", ""),
-        (root / "tests/test_health.py", _S_TEST_HEALTH),
+        (root / "tests/test_app.py", S_TEST_APP),
         (root / ".env", env),
         (root / ".env.example", env_example),
-        (root / ".gitignore", _GITIGNORE),
+        (root / ".gitignore", GITIGNORE),
         (root / "pyproject.toml", pyproject),
         (root / "README.md", readme),
     ]
@@ -593,8 +334,8 @@ def new_project(
     if db_choice not in ("sqlite", "postgresql", "mysql"):
         _error(f"Unknown db choice '{db_choice}'. Use sqlite, postgres, or mysql.")
 
-    project = _snake(project_name)
-    pascal = _pascal(project_name)
+    project = snake_case(project_name)
+    pascal = pascal_case(project_name)
     root = directory / project_name
 
     console.print(
@@ -632,78 +373,307 @@ def new_project(
 # ---------------------------------------------------------------------------
 # nestapi generate *
 # ---------------------------------------------------------------------------
+@generate_app.command("app")
+def generate_app_cmd(
+    name: str = typer.Argument(..., help="Domain app name (e.g. users, products, orders)."),
+    path: Path | None = typer.Option(None, "--path", "-p", help="Base apps directory."),
+) -> None:
+    """Generate a Django-inspired domain app under `src/apps/<name>/`."""
+    parts = _validate_name(name)
+    if len(parts) != 1:
+        _error("App name must be a single segment (e.g. users, products).")
+
+    snake, pascal = snake_case(parts[0]), pascal_case(parts[0])
+    project_root = _find_project_root()
+    base_dir = _resolve_apps_base(path, project_root)
+    target = base_dir / snake
+
+    _write_file(target / "__init__.py", "")
+    _write_file(target / "app.py", APP_TEMPLATE.format(Pascal=pascal, snake=snake))
+    _write_file(
+        target / "controller.py", APP_CONTROLLER_TEMPLATE.format(Pascal=pascal, snake=snake)
+    )
+    _write_file(target / "service.py", APP_SERVICE_TEMPLATE.format(Pascal=pascal, snake=snake))
+    _write_file(target / "dto" / "__init__.py", "")
+    _write_file(target / "entities" / "__init__.py", "")
+    _write_file(target / "tests" / "__init__.py", "")
+    _write_file(
+        target / "tests" / f"test_{snake}.py",
+        APP_TEST_TEMPLATE.format(Pascal=pascal, snake=snake),
+    )
+
+    if path is None and project_root is not None:
+        _auto_register_app(project_root, snake, pascal)
+
+    console.print(f"[bold green]✓[/] App [cyan]{snake}[/] generated at [dim]{target}[/]")
+
+
+@generate_app.command("resource")
+def generate_resource(
+    name: str = typer.Argument(..., help="Resource app name (e.g. products, orders)."),
+    crud: bool = typer.Option(True, "--crud/--no-crud", help="Generate full CRUD endpoints."),
+    path: Path | None = typer.Option(None, "--path", "-p", help="Base apps directory."),
+) -> None:
+    """Generate a domain app resource, optionally with full async CRUD endpoints."""
+    parts = _validate_name(name)
+    if len(parts) != 1:
+        _error("Resource name must be a single segment (e.g. products, orders).")
+
+    snake = snake_case(parts[0])
+    pascal = pascal_case(parts[0])
+    singular = singular_name(snake)
+    singular_pascal = pascal_case(singular)
+
+    project_root = _find_project_root()
+    base_dir = _resolve_apps_base(path, project_root)
+    target = base_dir / snake
+
+    if not crud:
+        _write_file(target / "__init__.py", "")
+        _write_file(target / "app.py", APP_TEMPLATE.format(Pascal=pascal, snake=snake))
+        _write_file(
+            target / "controller.py", APP_CONTROLLER_TEMPLATE.format(Pascal=pascal, snake=snake)
+        )
+        _write_file(target / "service.py", APP_SERVICE_TEMPLATE.format(Pascal=pascal, snake=snake))
+        _write_file(target / "dto" / "__init__.py", "")
+        _write_file(target / "entities" / "__init__.py", "")
+        _write_file(target / "tests" / "__init__.py", "")
+        _write_file(
+            target / "tests" / f"test_{snake}.py",
+            APP_TEST_TEMPLATE.format(Pascal=pascal, snake=snake),
+        )
+    else:
+        fmt = {
+            "Pascal": pascal,
+            "snake": snake,
+            "singular": singular,
+            "SingularPascal": singular_pascal,
+        }
+        _write_file(target / "__init__.py", "")
+        _write_file(target / "app.py", APP_TEMPLATE.format(**fmt))
+        _write_file(target / "controller.py", CRUD_CONTROLLER_TEMPLATE.format(**fmt))
+        _write_file(target / "service.py", CRUD_SERVICE_TEMPLATE.format(**fmt))
+        _write_file(target / "dto" / "__init__.py", "")
+        _write_file(
+            target / "dto" / f"create_{singular}.py",
+            CRUD_CREATE_DTO_TEMPLATE.format(**fmt),
+        )
+        _write_file(
+            target / "dto" / f"update_{singular}.py",
+            CRUD_UPDATE_DTO_TEMPLATE.format(**fmt),
+        )
+        _write_file(target / "entities" / "__init__.py", "")
+        _write_file(
+            target / "entities" / f"{singular}.py",
+            CRUD_ENTITY_TEMPLATE.format(**fmt),
+        )
+        _write_file(target / "tests" / "__init__.py", "")
+        _write_file(
+            target / "tests" / f"test_{snake}.py",
+            CRUD_TEST_TEMPLATE.format(**fmt),
+        )
+
+    if path is None and project_root is not None:
+        _auto_register_app(project_root, snake, pascal)
+
+    console.print(f"[bold green]✓[/] Resource [cyan]{snake}[/] generated at [dim]{target}[/]")
+
+
 @generate_app.command("module")
 def generate_module(
     name: str = typer.Argument(..., help="Module name (e.g. orders)."),
     path: Path = typer.Option(Path("."), "--path", "-p", help="Base path to generate into."),
 ) -> None:
-    """Generate a module with controller and service."""
-    snake, pascal = _snake(name), _pascal(name)
+    """Generate a NestJS-style module with controller and service."""
+    parts = _validate_name(name)
+    snake, pascal = snake_case(parts[-1]), pascal_case(parts[-1])
     target = path / snake
     _write_file(target / "__init__.py", "")
-    _write_file(target / f"{snake}_module.py", _render("module", pascal, snake))
-    _write_file(target / f"{snake}_controller.py", _render("controller", pascal, snake))
-    _write_file(target / f"{snake}_service.py", _render("service", pascal, snake))
+    _write_file(
+        target / f"{snake}_module.py",
+        STANDALONE_TEMPLATES["module"].format(Pascal=pascal, snake=snake),
+    )
+    _write_file(
+        target / f"{snake}_controller.py",
+        STANDALONE_TEMPLATES["controller"].format(
+            Pascal=pascal,
+            snake=snake,
+            service_import=f"{snake}_service",
+            ServicePascal=pascal,
+        ),
+    )
+    _write_file(
+        target / f"{snake}_service.py",
+        STANDALONE_TEMPLATES["service"].format(Pascal=pascal, snake=snake),
+    )
 
 
 @generate_app.command("controller")
 def generate_controller(
-    name: str = typer.Argument(..., help="Controller name."),
-    path: Path = typer.Option(Path("."), "--path", "-p", help="Directory to generate into."),
+    name: str = typer.Argument(..., help="Controller name (e.g. products or users/profile)."),
+    path: Path | None = typer.Option(None, "--path", "-p", help="Directory to generate into."),
 ) -> None:
     """Generate a controller file."""
-    snake, pascal = _snake(name), _pascal(name)
-    _write_file(path / f"{snake}_controller.py", _render("controller", pascal, snake))
+    parts = _validate_name(name)
+    project_root = _find_project_root()
+
+    if len(parts) == 2:
+        app_snake = snake_case(parts[0])
+        ctrl_snake, ctrl_pascal = snake_case(parts[1]), pascal_case(parts[1])
+        base = _resolve_apps_base(path, project_root)
+        target_dir = base / app_snake
+        _write_file(target_dir / "__init__.py", "")
+        _write_file(
+            target_dir / f"{ctrl_snake}_controller.py",
+            STANDALONE_TEMPLATES["controller"].format(
+                Pascal=ctrl_pascal,
+                snake=ctrl_snake,
+                service_import=f"{ctrl_snake}_service",
+                ServicePascal=ctrl_pascal,
+            ),
+        )
+        return
+
+    snake, pascal = snake_case(parts[0]), pascal_case(parts[0])
+    if path is not None:
+        _write_file(
+            path / f"{snake}_controller.py",
+            STANDALONE_TEMPLATES["controller"].format(
+                Pascal=pascal,
+                snake=snake,
+                service_import=f"{snake}_service",
+                ServicePascal=pascal,
+            ),
+        )
+    elif project_root is not None:
+        app_dir = project_root / "src" / "apps" / snake
+        _write_file(app_dir / "__init__.py", "")
+        _write_file(
+            app_dir / "controller.py",
+            STANDALONE_TEMPLATES["controller"].format(
+                Pascal=pascal,
+                snake=snake,
+                service_import="service",
+                ServicePascal=pascal,
+            ),
+        )
+    else:
+        _write_file(
+            Path(".") / f"{snake}_controller.py",
+            STANDALONE_TEMPLATES["controller"].format(
+                Pascal=pascal,
+                snake=snake,
+                service_import=f"{snake}_service",
+                ServicePascal=pascal,
+            ),
+        )
 
 
 @generate_app.command("service")
 def generate_service(
-    name: str = typer.Argument(..., help="Service name."),
-    path: Path = typer.Option(Path("."), "--path", "-p", help="Directory to generate into."),
+    name: str = typer.Argument(..., help="Service name (e.g. users or users/auth)."),
+    path: Path | None = typer.Option(None, "--path", "-p", help="Directory to generate into."),
 ) -> None:
-    """Generate a service file."""
-    snake, pascal = _snake(name), _pascal(name)
-    _write_file(path / f"{snake}_service.py", _render("service", pascal, snake))
+    """Generate an injectable service file."""
+    parts = _validate_name(name)
+    project_root = _find_project_root()
+
+    if len(parts) == 2:
+        app_snake = snake_case(parts[0])
+        svc_snake, svc_pascal = snake_case(parts[1]), pascal_case(parts[1])
+        base = _resolve_apps_base(path, project_root)
+        target_dir = base / app_snake
+        _write_file(target_dir / "__init__.py", "")
+        _write_file(
+            target_dir / f"{svc_snake}_service.py",
+            STANDALONE_TEMPLATES["service"].format(Pascal=svc_pascal, snake=svc_snake),
+        )
+        return
+
+    snake, pascal = snake_case(parts[0]), pascal_case(parts[0])
+    if path is not None:
+        _write_file(
+            path / f"{snake}_service.py",
+            STANDALONE_TEMPLATES["service"].format(Pascal=pascal, snake=snake),
+        )
+    elif project_root is not None:
+        app_dir = project_root / "src" / "apps" / snake
+        _write_file(app_dir / "__init__.py", "")
+        _write_file(
+            app_dir / "service.py",
+            STANDALONE_TEMPLATES["service"].format(Pascal=pascal, snake=snake),
+        )
+    else:
+        _write_file(
+            Path(".") / f"{snake}_service.py",
+            STANDALONE_TEMPLATES["service"].format(Pascal=pascal, snake=snake),
+        )
+
+
+def _generate_common_component(
+    kind: str,
+    folder: str,
+    name: str,
+    path: Path | None,
+) -> None:
+    parts = _validate_name(name)
+    snake, pascal = snake_case(parts[-1]), pascal_case(parts[-1])
+    project_root = _find_project_root()
+    if path is not None:
+        target_dir = path
+    elif project_root is not None:
+        target_dir = project_root / "src" / "common" / folder
+    else:
+        target_dir = Path(".")
+    _write_file(
+        target_dir / f"{snake}_{kind}.py",
+        STANDALONE_TEMPLATES[kind].format(Pascal=pascal, snake=snake),
+    )
 
 
 @generate_app.command("guard")
 def generate_guard(
     name: str = typer.Argument(..., help="Guard name."),
-    path: Path = typer.Option(Path("."), "--path", "-p", help="Directory to generate into."),
+    path: Path | None = typer.Option(None, "--path", "-p", help="Directory to generate into."),
 ) -> None:
     """Generate a guard file."""
-    snake, pascal = _snake(name), _pascal(name)
-    _write_file(path / f"{snake}_guard.py", _render("guard", pascal, snake))
+    _generate_common_component("guard", "guards", name, path)
 
 
 @generate_app.command("middleware")
 def generate_middleware(
     name: str = typer.Argument(..., help="Middleware name."),
-    path: Path = typer.Option(Path("."), "--path", "-p", help="Directory to generate into."),
+    path: Path | None = typer.Option(None, "--path", "-p", help="Directory to generate into."),
 ) -> None:
     """Generate a middleware file."""
-    snake, pascal = _snake(name), _pascal(name)
-    _write_file(path / f"{snake}_middleware.py", _render("middleware", pascal, snake))
+    _generate_common_component("middleware", "middleware", name, path)
 
 
 @generate_app.command("interceptor")
 def generate_interceptor(
     name: str = typer.Argument(..., help="Interceptor name."),
-    path: Path = typer.Option(Path("."), "--path", "-p", help="Directory to generate into."),
+    path: Path | None = typer.Option(None, "--path", "-p", help="Directory to generate into."),
 ) -> None:
     """Generate an interceptor file."""
-    snake, pascal = _snake(name), _pascal(name)
-    _write_file(path / f"{snake}_interceptor.py", _render("interceptor", pascal, snake))
+    _generate_common_component("interceptor", "interceptors", name, path)
 
 
 @generate_app.command("pipe")
 def generate_pipe(
     name: str = typer.Argument(..., help="Pipe name."),
-    path: Path = typer.Option(Path("."), "--path", "-p", help="Directory to generate into."),
+    path: Path | None = typer.Option(None, "--path", "-p", help="Directory to generate into."),
 ) -> None:
     """Generate a pipe file."""
-    snake, pascal = _snake(name), _pascal(name)
-    _write_file(path / f"{snake}_pipe.py", _render("pipe", pascal, snake))
+    _generate_common_component("pipe", "pipes", name, path)
+
+
+@generate_app.command("filter")
+def generate_filter(
+    name: str = typer.Argument(..., help="Exception filter name."),
+    path: Path | None = typer.Option(None, "--path", "-p", help="Directory to generate into."),
+) -> None:
+    """Generate an exception filter file."""
+    _generate_common_component("filter", "filters", name, path)
 
 
 # ---------------------------------------------------------------------------
@@ -716,9 +686,20 @@ def dev(
     reload: bool = typer.Option(True, "--reload/--no-reload", help="Enable auto-reload."),
 ) -> None:
     """Start the development server."""
+    if Path("src/main.py").is_file():
+        target = "main:fastapi_app"
+        extra_args = ["--app-dir", "src"]
+    elif Path("app/main.py").is_file():
+        target = "app.main:fastapi_app"
+        extra_args = []
+    else:
+        target = "main:fastapi_app"
+        extra_args = []
+
     console.print(
         Panel(
             f"[bold green]NestAPI Dev Server[/]\n\n"
+            f"  [cyan]Target:[/] {target}\n"
             f"  [cyan]Host:[/]   {host}\n"
             f"  [cyan]Port:[/]   {port}\n"
             f"  [cyan]Reload:[/] {reload}\n\n"
@@ -727,7 +708,7 @@ def dev(
             border_style="green",
         )
     )
-    cmd = ["uvicorn", "main:fastapi_app", "--host", host, "--port", str(port)]
+    cmd = ["uvicorn", target, *extra_args, "--host", host, "--port", str(port)]
     if reload:
         cmd.append("--reload")
     subprocess.run(cmd)

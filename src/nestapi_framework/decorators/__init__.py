@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from nestapi_framework.decorators.app import App, AppMetadata, get_app_metadata, is_app
 from nestapi_framework.decorators.controller import (
     Controller,
     ControllerMetadata,
@@ -12,13 +13,21 @@ from nestapi_framework.decorators.injectable import (
 )
 from nestapi_framework.decorators.lifecycle import (
     Catch,
+    Public,
+    Roles,
+    SetMetadata,
     UseFilters,
     UseGuards,
     UseInterceptors,
+    UsePipes,
     get_catch_metadata,
+    get_custom_metadata,
     get_filters_metadata,
     get_guards_metadata,
     get_interceptors_metadata,
+    get_pipes_metadata,
+    get_roles,
+    is_public,
 )
 from nestapi_framework.decorators.module import (
     Global,
@@ -38,6 +47,8 @@ from nestapi_framework.decorators.routes import (
 )
 
 __all__ = [
+    "App",
+    "AppMetadata",
     "Catch",
     "Controller",
     "ControllerMetadata",
@@ -50,18 +61,28 @@ __all__ = [
     "ModuleMetadata",
     "Patch",
     "Post",
+    "Public",
     "Put",
+    "Roles",
     "RouteMetadata",
+    "SetMetadata",
     "UseFilters",
     "UseGuards",
     "UseInterceptors",
+    "UsePipes",
+    "get_app_metadata",
     "get_catch_metadata",
     "get_controller_metadata",
+    "get_custom_metadata",
     "get_filters_metadata",
     "get_guards_metadata",
     "get_injectable_metadata",
     "get_interceptors_metadata",
     "get_module_metadata",
+    "get_pipes_metadata",
+    "get_roles",
     "get_route_metadata",
+    "is_app",
     "is_global_module",
+    "is_public",
 ]

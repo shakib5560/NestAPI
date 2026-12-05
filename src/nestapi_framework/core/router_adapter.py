@@ -9,11 +9,13 @@ from fastapi import APIRouter, Request
 
 from nestapi_framework.common.exceptions import ForbiddenException
 from nestapi_framework.common.interfaces import (
+    ArgumentMetadata,
     CallHandler,
     CanActivate,
     ExceptionFilter,
     ExecutionContext,
     Interceptor,
+    PipeTransform,
 )
 from nestapi_framework.core.container import DIContainer
 from nestapi_framework.core.module_loader import ModuleRef
@@ -23,6 +25,7 @@ from nestapi_framework.decorators.lifecycle import (
     get_filters_metadata,
     get_guards_metadata,
     get_interceptors_metadata,
+    get_pipes_metadata,
 )
 from nestapi_framework.decorators.routes import get_route_metadata
 
@@ -75,11 +78,13 @@ class RouterAdapter:
         global_guards: Sequence[type[CanActivate] | CanActivate] = (),
         global_interceptors: Sequence[type[Interceptor] | Interceptor] = (),
         global_filters: Sequence[type[ExceptionFilter] | ExceptionFilter] = (),
+        global_pipes: Sequence[type[PipeTransform] | PipeTransform] = (),
     ) -> None:
         self._container = container
         self._global_guards = global_guards
         self._global_interceptors = global_interceptors
         self._global_filters = global_filters
+        self._global_pipes = global_pipes
 
     def build_router(self, controller_cls: type[Any], module_ref: ModuleRef) -> APIRouter:
         """Build an `APIRouter` for `controller_cls` within `module_ref`."""
@@ -97,6 +102,7 @@ class RouterAdapter:
         ctrl_guards = get_guards_metadata(controller_cls)
         ctrl_interceptors = get_interceptors_metadata(controller_cls)
         ctrl_filters = get_filters_metadata(controller_cls)
+        ctrl_pipes = get_pipes_metadata(controller_cls)
 
         for attr_name in dir(controller_cls):
             if attr_name.startswith("__"):
@@ -116,6 +122,7 @@ class RouterAdapter:
                 ctrl_guards=ctrl_guards,
                 ctrl_interceptors=ctrl_interceptors,
                 ctrl_filters=ctrl_filters,
+                ctrl_pipes=ctrl_pipes,
             )
 
             add_route_kwargs: dict[str, Any] = dict(route_meta.fastapi_kwargs)
@@ -151,6 +158,7 @@ class RouterAdapter:
         ctrl_guards: tuple[type[CanActivate] | CanActivate, ...],
         ctrl_interceptors: tuple[type[Interceptor] | Interceptor, ...],
         ctrl_filters: tuple[type[ExceptionFilter] | ExceptionFilter, ...],
+        ctrl_pipes: tuple[type[PipeTransform] | PipeTransform, ...] = (),
     ) -> Callable[..., Awaitable[Any]]:
         sig = inspect.signature(method)
         hints = _resolve_hints_with_extras(method)
@@ -187,17 +195,20 @@ class RouterAdapter:
         method_guards = get_guards_metadata(method)
         method_interceptors = get_interceptors_metadata(method)
         method_filters = get_filters_metadata(method)
+        method_pipes = get_pipes_metadata(method)
 
         container = self._container
         global_guards = self._global_guards
         global_interceptors = self._global_interceptors
         global_filters = self._global_filters
+        global_pipes = self._global_pipes
 
         async def endpoint(**kwargs: Any) -> Any:
             all_guards = (*global_guards, *ctrl_guards, *method_guards)
             all_interceptors = (*global_interceptors, *ctrl_interceptors, *method_interceptors)
             # Most specific filters run first (method -> controller -> global)
             all_filters = (*method_filters, *ctrl_filters, *global_filters)
+            all_pipes = (*global_pipes, *ctrl_pipes, *method_pipes)
             if inject_hidden_request:
                 request: Request = kwargs.pop("__nest_request")
             else:
@@ -229,6 +240,26 @@ class RouterAdapter:
                 bound_method = getattr(controller_instance, method_name)
 
                 async def invoke_handler() -> Any:
+                    if all_pipes:
+                        transformed_kwargs = dict(kwargs)
+                        for param_name, val in kwargs.items():
+                            if param_name == user_request_param:
+                                continue
+                            ann = new_annotations.get(param_name)
+                            metatype = ann if isinstance(ann, type) else None
+                            meta = ArgumentMetadata(
+                                type="param", metatype=metatype, data=param_name
+                            )
+                            current_val = val
+                            for pipe_spec in all_pipes:
+                                pipe = _resolve_component(
+                                    pipe_spec, container, module_ref, request_cache
+                                )
+                                current_val = await _maybe_await(
+                                    pipe.transform(current_val, meta)
+                                )
+                            transformed_kwargs[param_name] = current_val
+                        return await _maybe_await(bound_method(**transformed_kwargs))
                     return await _maybe_await(bound_method(**kwargs))
 
                 next_handler: CallHandler = _FunctionCallHandler(invoke_handler)

@@ -8,7 +8,7 @@ export default defineConfig({
     starlight({
       title: "NestAPI",
       description:
-        "Enterprise-grade, NestJS-inspired OOP framework for FastAPI with modular DI, Prisma ORM, N+1 prevention, and strict Pydantic v2 typing.",
+        "Enterprise-grade, NestJS-inspired Python backend framework with modular DI, Prisma ORM, JWT auth, config management, N+1 prevention, and a full-featured CLI.",
       favicon: "/nestapi.svg",
       logo: {
         light: "./src/assets/nestapi.svg",
@@ -24,13 +24,15 @@ export default defineConfig({
           label: "Getting Started",
           items: [
             { label: "Introduction & Installation", slug: "docs/getting-started" },
-            { label: "CLI Scaffolding", slug: "docs/cli" },
+            { label: "Project Structure", slug: "docs/project-structure" },
+            { label: "CLI Reference", slug: "docs/cli" },
           ],
         },
         {
           label: "Core Concepts",
           items: [
-            { label: "Modules (@Module)", slug: "docs/modules" },
+            { label: "Apps & Hybrid Architecture", slug: "docs/apps" },
+            { label: "Modules & @Global()", slug: "docs/modules" },
             { label: "Dependency Injection (@Injectable)", slug: "docs/dependency-injection" },
             { label: "Controllers & Routing", slug: "docs/controllers" },
           ],
@@ -40,6 +42,13 @@ export default defineConfig({
           items: [
             { label: "Guards, Interceptors & Filters", slug: "docs/aop-lifecycle" },
             { label: "Middlewares & App Lifecycle Hooks", slug: "docs/middlewares-and-hooks" },
+          ],
+        },
+        {
+          label: "Infrastructure",
+          items: [
+            { label: "Configuration & Environment", slug: "docs/configuration" },
+            { label: "Authentication & JWT", slug: "docs/authentication" },
           ],
         },
         {

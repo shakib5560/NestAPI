@@ -3,14 +3,23 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, TypeVar
 
-from nestapi_framework.common.interfaces import CanActivate, ExceptionFilter, Interceptor
+from nestapi_framework.common.interfaces import (
+    CanActivate,
+    ExceptionFilter,
+    Interceptor,
+    PipeTransform,
+)
 
 T = TypeVar("T")
 
 GUARDS_METADATA_KEY = "__nestapi_guards__"
 INTERCEPTORS_METADATA_KEY = "__nestapi_interceptors__"
 FILTERS_METADATA_KEY = "__nestapi_filters__"
+PIPES_METADATA_KEY = "__nestapi_pipes__"
 CATCH_METADATA_KEY = "__nestapi_catch__"
+CUSTOM_METADATA_KEY = "__nestapi_custom_metadata__"
+PUBLIC_METADATA_KEY = "is_public"
+ROLES_METADATA_KEY = "roles"
 
 
 def UseGuards(*guards: type[CanActivate] | CanActivate) -> Callable[[T], T]:
@@ -92,3 +101,61 @@ def get_catch_metadata(filter_cls: type[Any]) -> tuple[type[Exception], ...]:
     """Return the exception types handled by an `ExceptionFilter` class."""
     caught: tuple[type[Exception], ...] = getattr(filter_cls, CATCH_METADATA_KEY, (Exception,))
     return caught
+
+
+def UsePipes(*pipes: type[PipeTransform] | PipeTransform) -> Callable[[T], T]:
+    """Attach one or more Pipes to a controller class or route handler method."""
+
+    def decorator(target: T) -> T:
+        existing: tuple[type[PipeTransform] | PipeTransform, ...] = getattr(
+            target, PIPES_METADATA_KEY, ()
+        )
+        setattr(target, PIPES_METADATA_KEY, (*existing, *pipes))
+        return target
+
+    return decorator
+
+
+def get_pipes_metadata(target: Any) -> tuple[type[PipeTransform] | PipeTransform, ...]:
+    """Return pipes attached to a controller class or method."""
+    pipes: tuple[type[PipeTransform] | PipeTransform, ...] = getattr(target, PIPES_METADATA_KEY, ())
+    return pipes
+
+
+def SetMetadata(key: str, value: Any) -> Callable[[T], T]:
+    """Attach custom metadata key/value to a controller class or route handler method."""
+
+    def decorator(target: T) -> T:
+        existing: dict[str, Any] = dict(getattr(target, CUSTOM_METADATA_KEY, {}))
+        existing[key] = value
+        setattr(target, CUSTOM_METADATA_KEY, existing)
+        return target
+
+    return decorator
+
+
+def get_custom_metadata(key: str, target: Any, default: Any = None) -> Any:
+    """Retrieve custom metadata attached via `@SetMetadata` from a class or method."""
+    meta: dict[str, Any] = getattr(target, CUSTOM_METADATA_KEY, {})
+    return meta.get(key, default)
+
+
+def Public() -> Callable[[T], T]:
+    """Mark a controller or route handler as publicly accessible (bypassing auth guards)."""
+    return SetMetadata(PUBLIC_METADATA_KEY, True)
+
+
+def is_public(target: Any) -> bool:
+    """Return True if `@Public()` was applied to `target`."""
+    return bool(get_custom_metadata(PUBLIC_METADATA_KEY, target, False))
+
+
+def Roles(*roles: str) -> Callable[[T], T]:
+    """Attach required roles metadata to a controller or route handler for RBAC guards."""
+    return SetMetadata(ROLES_METADATA_KEY, roles)
+
+
+def get_roles(target: Any) -> tuple[str, ...]:
+    """Return the roles attached to `target` via `@Roles(...)`."""
+    roles: tuple[str, ...] = get_custom_metadata(ROLES_METADATA_KEY, target, ())
+    return roles

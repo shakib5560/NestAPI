@@ -9,17 +9,50 @@ It ships with a PEP 561 `py.typed` marker for strict static typing (`mypy --stri
 
 ## Installation
 
+We strongly recommend using a virtual environment. Some Linux distributions (Ubuntu 23.04+, Debian 12+) enforce PEP 668 and will refuse `pip install` outside a venv on the system interpreter.
+
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+
 # Core framework
 pip install nestapi-framework
 
 # With Prisma ORM support
 pip install "nestapi-framework[prisma]"
+
+# With JWT authentication support
+pip install "nestapi-framework[jwt]"
 ```
 
 **Requirements:** Python `3.11+`
 
-## Quick Start
+Verify the installation and check the version:
+
+```bash
+nestapi --version
+# nestapi-framework 0.2.0
+```
+
+## Scaffold a New Project
+
+The fastest way to start is `nestapi new`:
+
+```bash
+nestapi new my-service
+```
+
+This launches an interactive prompt to choose your database (PostgreSQL, MySQL, or SQLite) and generates a complete, runnable project structure. See [Project Structure](/docs/project-structure) for the full layout.
+
+Then start the development server:
+
+```bash
+nestapi dev
+```
+
+## Quick Start (Manual)
+
+If you prefer to wire things up yourself:
 
 ```python
 from nestapi_framework import AppFactory, Controller, Get, Injectable, Module
