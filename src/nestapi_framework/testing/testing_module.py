@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from typing import Any, TypeVar, overload
+from typing import TYPE_CHECKING, Any, TypeVar, overload
 
 from fastapi import FastAPI
-from fastapi.testclient import TestClient
+
+if TYPE_CHECKING:
+    from fastapi.testclient import TestClient
 
 from nestapi_framework.common.enums import Scope
 from nestapi_framework.common.interfaces import (
@@ -49,6 +51,8 @@ class TestingModule:
 
     def create_client(self) -> TestClient:
         """Return a `fastapi.testclient.TestClient` bound to this testing module."""
+        from fastapi.testclient import TestClient
+
         return TestClient(self._app.get_fastapi_instance())
 
 
