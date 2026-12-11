@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="nestapi.svg" alt="NestAPI Logo" width="76" />
+  <img src="https://raw.githubusercontent.com/shakib5560/NestAPI/main/nestapi.svg" alt="NestAPI Logo" width="96" height="71" />
   <h1>NestAPI Framework</h1>
   <p><strong>Django-inspired domain apps. NestJS-inspired OOP architecture. FastAPI speed. Super-powered Prisma ORM.</strong></p>
 
@@ -7,14 +7,14 @@
     <a href="https://pypi.org/project/nestapi-framework/"><img src="https://img.shields.io/pypi/v/nestapi-framework?color=10b981&style=flat-square" alt="PyPI" /></a>
     <a href="https://pypi.org/project/nestapi-framework/"><img src="https://img.shields.io/pypi/pyversions/nestapi-framework?style=flat-square" alt="Python 3.11+" /></a>
     <a href="https://nestapi-org.github.io/"><img src="https://img.shields.io/badge/docs-nestapi--org.github.io-10b981?style=flat-square" alt="Documentation" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License" /></a>
+    <a href="https://github.com/shakib5560/NestAPI/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License" /></a>
   </p>
 
   <p>
     <a href="https://nestapi-org.github.io/">Official Documentation</a> ·
     <a href="https://pypi.org/project/nestapi-framework/">PyPI Package</a> ·
     <a href="https://github.com/shakib5560/NestAPI">GitHub Repository</a> ·
-    <a href="CHANGELOG.md">Changelog (v3.0.0)</a>
+    <a href="https://github.com/shakib5560/NestAPI/blob/main/CHANGELOG.md">Changelog</a>
   </p>
 </div>
 
@@ -364,4 +364,4 @@ async def test_checkout_with_mock_gateway() -> None:
 - **Official Documentation:** [https://nestapi-org.github.io/](https://nestapi-org.github.io/)
 - **PyPI Package:** [https://pypi.org/project/nestapi-framework/](https://pypi.org/project/nestapi-framework/)
 - **Source Code & Issues:** [https://github.com/shakib5560/NestAPI](https://github.com/shakib5560/NestAPI)
-- **License:** [MIT](LICENSE)
+- **License:** [MIT](https://github.com/shakib5560/NestAPI/blob/main/LICENSE)
