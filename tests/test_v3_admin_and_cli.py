@@ -205,9 +205,11 @@ def test_prisma_schema_parser_and_bidirectional_cli_commands(
             del sys.modules[mod_name]
 
     # 4. `nestapi doctor`, `nestapi routes`, `nestapi shell --eval`, `nestapi db seed`
+    import nestapi_framework
+
     res_doc = runner.invoke(cli_app, ["doctor"])
     assert res_doc.exit_code == 0, res_doc.output
-    assert "3.0.0" in res_doc.output
+    assert nestapi_framework.__version__ in res_doc.output
 
     res_routes = runner.invoke(cli_app, ["routes"])
     assert res_routes.exit_code == 0, res_routes.output

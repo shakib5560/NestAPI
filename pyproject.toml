@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nestapi-framework"
-version = "3.0.0"
+version = "3.0.1"
 description = "High-speed Python backend framework combining Django-style apps, NestJS OOP IoC architecture, FastAPI ASGI performance, and super-powered Prisma ORM."
 readme = "README.md"
 license = { text = "MIT" }
