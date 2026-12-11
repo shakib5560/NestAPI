@@ -4,7 +4,7 @@
   <p><strong>Django-inspired domain apps. NestJS-inspired OOP architecture. FastAPI speed. Super-powered Prisma ORM.</strong></p>
 
   <p>
-    <a href="https://pypi.org/project/nestapi-framework/"><img src="https://img.shields.io/pypi/v/nestapi-framework?color=10b981&style=flat-square" alt="PyPI" /></a>
+    <a href="https://pypi.org/project/nestapi-framework/"><img src="https://img.shields.io/pypi/v/nestapi-framework?color=10b981&style=flat-square&cacheSeconds=300" alt="PyPI" /></a>
     <a href="https://pypi.org/project/nestapi-framework/"><img src="https://img.shields.io/pypi/pyversions/nestapi-framework?style=flat-square" alt="Python 3.11+" /></a>
     <a href="https://nestapi-org.github.io/"><img src="https://img.shields.io/badge/docs-nestapi--org.github.io-10b981?style=flat-square" alt="Documentation" /></a>
     <a href="https://github.com/shakib5560/NestAPI/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License" /></a>
