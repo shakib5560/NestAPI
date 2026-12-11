@@ -1125,13 +1125,13 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
         <a href={withBase("/")} class="brand">
           <img src={withBase("/nestapi_white.svg")} alt="NestAPI" />
           <span>NestAPI</span>
-          <span class="version-tag">v0.2.0</span>
+          <span class="version-tag">v3.0.0</span>
         </a>
         <nav class="nav-links" aria-label="Primary navigation">
           <a href={withBase("/docs/getting-started")}>Documentation</a>
-          <a href={withBase("/docs/modules")}>Guide</a>
+          <a href={withBase("/docs/project-structure")}>Architecture</a>
           <a href={withBase("/docs/api-reference")}>API Reference</a>
-          <a href="#benchmarks">Benchmarks</a>
+          <a href="https://pypi.org/project/nestapi-framework/" target="_blank" rel="noreferrer">PyPI</a>
           <a href="https://github.com/shakib5560/NestAPI" target="_blank" rel="noreferrer">GitHub</a>
           <a href={withBase("/docs/getting-started")} class="nav-cta">Get Started</a>
         </nav>
@@ -1192,33 +1192,42 @@ const withBase = (path: string) => `${base}${path.startsWith("/") ? path : `/${p
           <div>
             <div class="release-bar">
               <span class="sq-pulse"></span>
-              <span>v0.2.0 · Django-inspired Apps + NestJS Architecture · PEP 561</span>
+              <span>v3.0.0 · AOT Compiled IoC · Pure-ASGI · Prisma ORM · PEP 561</span>
             </div>
 
             <h1>
-              <span class="word-reveal" style="animation-delay: 0.04s">Hybrid</span>
+              <span class="word-reveal" style="animation-delay: 0.04s">Structured</span>
               <span class="word-reveal serif-italic" style="animation-delay: 0.12s">
-                architecture
+                power
               </span>
               <br />
-              <span class="word-reveal" style="animation-delay: 0.2s">for</span>
-              <span class="word-reveal" style="animation-delay: 0.26s">FastAPI.</span>
+              <span class="word-reveal" style="animation-delay: 0.2s">at</span>
+              <span class="word-reveal" style="animation-delay: 0.26s">FastAPI speed.</span>
             </h1>
 
             <p class="hero-copy">
-              Django-inspired domain apps, NestJS-inspired DI and common layers, Prisma ORM, and
-              a full CRUD CLI — built on FastAPI.
+              Django-inspired domain apps, NestJS OOP modularity, boot-time AOT dependency
+              injection, pure-ASGI middleware, super-powered Prisma ORM, real-time WebSockets,
+              and an auto-generated Admin Studio — built on FastAPI.
             </p>
 
             <div class="hero-actions">
               <a href={withBase("/docs/getting-started")} class="btn-primary">Get Started →</a>
+              <a
+                href="https://pypi.org/project/nestapi-framework/"
+                target="_blank"
+                rel="noreferrer"
+                class="btn-secondary"
+              >
+                View on PyPI
+              </a>
               <a
                 href="https://github.com/shakib5560/NestAPI"
                 target="_blank"
                 rel="noreferrer"
                 class="btn-secondary"
               >
-                Explore GitHub
+                GitHub
               </a>
             </div>
 
@@ -1514,12 +1523,23 @@ app = <span class="cls">NestAPI</span>(title=<span class="str">"NestAPI"</span>)
               </p>
             </div>
             <div class="feature-cell">
-              <div class="feature-cat">13 · Auth</div>
-              <h3>JWT Authentication</h3>
+              <div class="feature-cat">13 · Auth &amp; RBAC/ABAC</div>
+              <h3>Hardened JWT, Scrypt &amp; Policies</h3>
               <p>
-                Optional <code>JwtModule.for_root()</code> provides <code>JwtService</code> and
-                <code>JwtAuthGuard</code>. Plug-in Bearer token auth with decoded payload stored in
-                <code>request.state.user</code>.
+                <code>JwtModule</code> with access/refresh <code>typ</code> separation, <code>jti</code>
+                revocation, <code>PasswordService</code> (scrypt), <code>RolesGuard</code>,
+                <code>PermissionsGuard</code>, <code>PoliciesGuard</code>, and automatic Swagger
+                <code>SecurityScheme</code> lock icons.
+              </p>
+            </div>
+            <div class="feature-cell">
+              <div class="feature-cat">14 · Real-Time &amp; Async</div>
+              <h3>WebSockets, SSE, Signals, Cache &amp; Queues</h3>
+              <p>
+                Built-in <code>@WebSocketGateway</code>, <code>@Sse</code> streaming,
+                <code>@OnEvent</code> domain signals, Singleflight <code>@Cacheable</code>,
+                <code>@Idempotent</code>, <code>@Throttle</code>, <code>@Cron</code>,
+                <code>@Processor</code> queues, and <code>AdminModule</code> Studio.
               </p>
             </div>
           </div>
@@ -1531,55 +1551,54 @@ app = <span class="cls">NestAPI</span>(title=<span class="str">"NestAPI"</span>)
         <div class="container">
           <div class="section-kicker">
             <span class="kicker-line"></span>
-            <span>Measured Telemetry</span>
+            <span>Verified Quality &amp; Architecture</span>
           </div>
           <h2 class="section-heading">
-            Engineered for production. <span class="serif-italic">Designed</span> for performance.
+            Engineered for production. <span class="serif-italic">Compiled</span> for speed.
           </h2>
           <p class="section-desc">
-            Real in-process ASGI measurements and strict verification metrics from the
-            <code>nestapi-framework</code> v0.2.0 test suite.
+            Verified metrics from the <code>nestapi-framework</code> v3.0.0 AOT engine, strict
+            typechecker, and automated test suite.
           </p>
 
           <div class="metrics-grid">
             <div class="metric-cell">
               <div class="metric-num">
-                <span class="counter" data-target="0.14" data-decimals="2">0.14</span>
-                <span class="accent">ms</span>
+                <span class="counter" data-target="0" data-decimals="0">0</span>
+                <span class="accent">evals</span>
               </div>
-              <div class="metric-title">DI + Context Overhead</div>
-              <div class="metric-note">0.5900 ms vs 0.4502 ms raw FastAPI</div>
+              <div class="metric-title">Hot-Path Reflection</div>
+              <div class="metric-note">AOT CompiledInjectionPlan + Tier-0 fast path</div>
             </div>
             <div class="metric-cell">
               <div class="metric-num">
-                <span class="counter" data-target="1694.8" data-decimals="1">1694.8</span>
-                <span class="accent">req/s</span>
-              </div>
-              <div class="metric-title">In-Process Throughput</div>
-              <div class="metric-note">httpx.ASGITransport · 2,000 requests</div>
-            </div>
-            <div class="metric-cell">
-              <div class="metric-num">
-                <span class="counter" data-target="114" data-decimals="0">114</span>
-                <span class="accent">/ 114</span>
+                <span class="counter" data-target="138" data-decimals="0">138</span>
+                <span class="accent">/ 138</span>
               </div>
               <div class="metric-title">Passing Suite Tests</div>
-              <div class="metric-note">DI, AOP, Prisma, CLI, Config & JWT</div>
+              <div class="metric-note">AOT DI, Prisma, Auth, WS, SSE, Admin &amp; CLI</div>
             </div>
             <div class="metric-cell">
               <div class="metric-num">
-                <span class="counter" data-target="39" data-decimals="0">39</span>
+                <span class="counter" data-target="74" data-decimals="0">74</span>
                 <span class="accent">files</span>
               </div>
               <div class="metric-title">MyPy Strict Verified</div>
-              <div class="metric-note">PEP 561 py.typed · Python 3.11+</div>
+              <div class="metric-note">PEP 561 py.typed · Python 3.11–3.13</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-num">
+                <span class="counter" data-target="1" data-decimals="0">O(1)</span>
+                <span class="accent">dispatch</span>
+              </div>
+              <div class="metric-title">Pure-ASGI Pipeline</div>
+              <div class="metric-note">Radix-Trie middleware · Zero BaseHTTPMiddleware</div>
             </div>
           </div>
 
           <p class="bench-footnote">
-            Benchmark methodology: 2,000 sequential requests after 50 warmup requests via
-            httpx.ASGITransport on Python 3.12.3 (NestAPI: 1,694.8 req/s vs Raw FastAPI: 2,221.5
-            req/s).
+            Verified with <code>pytest</code> (138 passed), <code>mypy src --strict</code> (74
+            source files, 0 issues), and <code>ruff check .</code> on Python 3.12.
           </p>
         </div>
       </section>
@@ -1893,7 +1912,7 @@ app = <span class="cls">NestAPI</span>(title=<span class="str">"NestAPI"</span>)
             <div class="brand" style="margin-bottom: 12px;">
               <img src={withBase("/nestapi_white.svg")} alt="NestAPI" />
               <span>NestAPI</span>
-              <span class="version-tag">v0.2.0</span>
+              <span class="version-tag">v3.0.0</span>
             </div>
             <p>
               Django-inspired Apps + NestJS-inspired Architecture for FastAPI. Published on PyPI as

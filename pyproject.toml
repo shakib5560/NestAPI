@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nestapi-framework"
-version = "0.2.0"
-description = "An enterprise-grade, NestJS-inspired Python backend framework with IoC DI, modular architecture, Prisma ORM, JWT auth, config management, and a full-featured CLI."
+version = "3.0.0"
+description = "High-speed Python backend framework combining Django-style apps, NestJS OOP IoC architecture, FastAPI ASGI performance, and super-powered Prisma ORM."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
@@ -37,7 +37,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/shakib5560/NestAPI"
+Homepage = "https://nestapi-org.github.io/"
+Documentation = "https://nestapi-org.github.io/"
 Repository = "https://github.com/shakib5560/NestAPI"
 Issues = "https://github.com/shakib5560/NestAPI/issues"
 Changelog = "https://github.com/shakib5560/NestAPI/blob/main/CHANGELOG.md"
@@ -47,7 +48,15 @@ prisma = [
     "prisma>=0.13.0",
 ]
 jwt = ["PyJWT>=2.8.0"]
+fast = ["orjson>=3.10.0"]
+redis = ["redis>=5.0.0"]
 config = []
+all = [
+    "prisma>=0.13.0",
+    "PyJWT>=2.8.0",
+    "orjson>=3.10.0",
+    "redis>=5.0.0",
+]
 dev = [
     "pytest>=8.0.0",
     "pytest-asyncio>=0.23.0",
@@ -92,4 +101,5 @@ packages = ["nestapi_framework"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["src", "."]

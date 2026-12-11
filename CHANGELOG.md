@@ -5,6 +5,45 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-11
+
+### Added
+
+- **Boot-Time AOT DI Compiler & Tier-0 Zero-Overhead Routing** — `CompiledInjectionPlan` resolves
+  constructor signatures and `typing.get_type_hints` once at boot; singleton controllers and AOP
+  hooks are cached at startup; plain routes execute via a zero-allocation Tier-0 fast path.
+- **`O(V + E)` Reverse-DAG Scope Coloring** — prevents captive dependencies (`SINGLETON` capturing
+  `Scope.REQUEST`) via automatic NestJS-style scope bubbling or `strict_scopes=True` boot errors.
+- **Pure-ASGI Radix-Trie Middleware Engine** — replaces Starlette `BaseHTTPMiddleware` with a
+  single-task pure-ASGI engine supporting `PureASGIMiddleware`, `.exclude()`, HTTP method filtering,
+  SSE streaming safety, and unified `RequestContext` `request_cache` sharing.
+- **Advanced IoC Primitives** — `async def` `FactoryProvider`, `Annotated[T, Inject(token)]`,
+  `Annotated[list[T], InjectAll(token)]` (`multi=True`), `ExistingProvider`, `DynamicModule`,
+  `for_root_async`, safe `Optional[T]` fallback, and automatic `<locals>` PEP 563 resolution.
+- **Super-Powered Prisma Suite** — `PrismaClientProxy`, `DevFallbackPrismaClient` (`dev_fallback`),
+  container-resolved `@Transactional(propagation=REQUIRED | NESTED | REQUIRES_NEW)` with SQL
+  `SAVEPOINT`s and `RequestContext.on_transaction_commit()`, `BaseRepository` soft-delete &
+  multi-tenant scoping, `PrismaFilterSet` + `OffsetPageQuery` + `paginate()`, and `PrismaFactory`.
+- **Hardened Auth & Parameter Decorators** — JWT `typ` (`access`/`refresh`) confusion protection,
+  `jti` revocation & refresh rotation, `PasswordService` (`scrypt`), `RolesGuard`,
+  `PermissionsGuard`, `PoliciesGuard`, automatic Swagger/OpenAPI `SecurityScheme` wiring, and
+  `CurrentUser`, `CurrentUserAs`, `CurrentTenant`, `RequestId`, `ClientIp`, `create_param_decorator`.
+- **DTO Mapped Types & Typed Config** — `RequestDTO`, `ResponseDTO`, `PartialDTO`, `PickDTO`,
+  `OmitDTO`, upgraded `.env` parser (multiline, comments, `${VAR}` interpolation), and
+  `ConfigModule.for_root(schema=AppSettings)`.
+- **Domain Signals, Singleflight Caching, Throttling & Idempotency** — `EventEmitterModule` /
+  `@OnEvent` (`priority`, `after_commit`, `async_background`), `CacheModule` / `@Cacheable` /
+  `@CacheEvict` with Singleflight coalescing, `@Idempotent`, and `ThrottlerModule` / `@Throttle`.
+- **Real-Time, Queues, Cron & Enterprise Modules** — `@WebSocketGateway` / `@SubscribeMessage` /
+  `WebSocketRoomManager`, `@Sse` streaming, `ScheduleModule` (`@Cron`, `@Interval`, `@TimeoutTask`),
+  `QueueModule` (`@Processor`, `@Process`, retries, dead-letters), `TerminusModule` health checks,
+  `StorageModule`, API versioning (`@Controller(..., version=...)`), `fast_json`, and
+  `Test.create_testing_module()`.
+- **Auto-Generated Admin Studio & Supercharged CLI** — `AdminModule.for_root("/admin")` with
+  `@AdminResource` & embedded SPA UI, `@Command` / `nestapi run`, `nestapi shell`, `nestapi routes`,
+  `nestapi doctor`, `nestapi db seed`, bidirectional `nestapi g resource --fields` Prisma sync,
+  `nestapi g from-schema`, and unified `PrismaService`-based `nestapi new` templates.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

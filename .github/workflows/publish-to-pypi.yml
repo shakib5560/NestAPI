@@ -1,16 +1,76 @@
 name: Publish to PyPI
 
 on:
+  release:
+    types: [published]
   push:
     tags:
-      - "v*"
+      - "v*.*.*"
 
 permissions:
   contents: read
 
+concurrency:
+  group: pypi-publish-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
+  validate:
+    name: Lint, Typecheck, Test & Version Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: pyproject.toml
+
+      - name: Install package with dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Verify version consistency across tag, pyproject.toml, and package
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import os, tomllib
+          import nestapi_framework
+
+          with open("pyproject.toml", "rb") as fh:
+              pyproject_version = tomllib.load(fh)["project"]["version"]
+          pkg_version = nestapi_framework.__version__
+          assert pyproject_version == pkg_version, (
+              f"Version mismatch: pyproject.toml={pyproject_version} != __version__={pkg_version}"
+          )
+          ref = os.environ.get("REF_NAME", "")
+          if ref.startswith("v"):
+              tag_version = ref[1:]
+              assert tag_version == pyproject_version, (
+                  f"Tag version mismatch: tag={ref} != pyproject.toml={pyproject_version}"
+              )
+          print(f"Verified consistent release version: {pkg_version}")
+          PY
+
+      - name: Run Ruff lint and format checks
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Run MyPy strict typecheck
+        run: mypy src
+
+      - name: Run full test suite
+        run: pytest -v
+
   build:
-    name: Build & Validate Distributions
+    name: Build & Verify Distributions
+    needs: [validate]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,26 +81,35 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install build and validation tools
+      - name: Install build and Twine
         run: |
           python -m pip install --upgrade pip
           python -m pip install --upgrade build twine
 
-      - name: Build wheel and source distribution
+      - name: Build sdist and wheel
         run: python -m build
 
       - name: Validate distributions with Twine
-        run: python -m twine check dist/*
+        run: python -m twine check --strict dist/*
+
+      - name: Smoke-test built wheel in isolated environment
+        run: |
+          python -m venv /tmp/smoke-venv
+          /tmp/smoke-venv/bin/pip install --upgrade pip
+          /tmp/smoke-venv/bin/pip install dist/*.whl
+          /tmp/smoke-venv/bin/python -c "import nestapi_framework; print(nestapi_framework.__version__)"
+          /tmp/smoke-venv/bin/nestapi --version
 
       - name: Upload distribution artifacts
         uses: actions/upload-artifact@v4
         with:
           name: release-distributions
           path: dist/
+          retention-days: 7
 
   publish:
-    name: Publish to PyPI (Trusted Publishing)
-    needs: [build]
+    name: Publish to PyPI (OIDC Trusted Publishing)
+    needs: [validate, build]
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -54,8 +123,10 @@ jobs:
           name: release-distributions
           path: dist/
 
-      - name: Publish to PyPI via OIDC
+      - name: Publish to PyPI via Trusted Publishing (OIDC)
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: false
 
       - name: Report publishing result
         if: success()
@@ -66,6 +137,7 @@ jobs:
             echo "- **Package:** \`nestapi-framework\`"
             echo "- **Tag:** \`${GITHUB_REF_NAME}\`"
             echo "- **PyPI URL:** https://pypi.org/project/nestapi-framework/"
+            echo "- **Docs URL:** https://nestapi-org.github.io/"
             echo "- **Artifacts:**"
             for file in dist/*; do
               echo "  - \`$(basename "$file")\`"

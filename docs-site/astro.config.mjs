@@ -2,13 +2,13 @@ import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 
 export default defineConfig({
-  site: process.env.SITE_URL || "https://shakib5560.github.io",
-  base: process.env.BASE_PATH || "/NestAPI",
+  site: process.env.SITE_URL || "https://nestapi-org.github.io",
+  base: process.env.BASE_PATH || "/",
   integrations: [
     starlight({
       title: "NestAPI",
       description:
-        "Enterprise-grade, NestJS-inspired Python backend framework with modular DI, Prisma ORM, JWT auth, config management, N+1 prevention, and a full-featured CLI.",
+        "High-speed Python backend framework combining Django-inspired domain apps, NestJS OOP IoC architecture, FastAPI ASGI speed, and super-powered Prisma ORM.",
       favicon: "/nestapi.svg",
       logo: {
         light: "./src/assets/nestapi.svg",
@@ -23,51 +23,53 @@ export default defineConfig({
         {
           label: "Getting Started",
           items: [
-            { label: "Introduction & Installation", slug: "docs/getting-started" },
-            { label: "Project Structure", slug: "docs/project-structure" },
-            { label: "CLI Reference", slug: "docs/cli" },
+            { label: "1. Introduction & Overview", slug: "docs/getting-started" },
+            { label: "2. Installation & Setup", slug: "docs/installation" },
+            { label: "3. Project Initialization & CLI", slug: "docs/cli" },
+            { label: "4. Project Architecture", slug: "docs/project-structure" },
           ],
         },
         {
-          label: "Core Concepts",
+          label: "Core Framework",
           items: [
-            { label: "Apps & Hybrid Architecture", slug: "docs/apps" },
-            { label: "Modules & @Global()", slug: "docs/modules" },
-            { label: "Dependency Injection (@Injectable)", slug: "docs/dependency-injection" },
-            { label: "Controllers & Routing", slug: "docs/controllers" },
+            { label: "5. Routing & Controllers", slug: "docs/controllers" },
+            { label: "6. Services & Dependency Injection", slug: "docs/dependency-injection" },
+            { label: "7. Guards & Pure-ASGI Middleware", slug: "docs/aop-lifecycle" },
+            { label: "8. Request Validation & Serialization", slug: "docs/type-safety" },
+            { label: "Apps & Modules (@App / @Global)", slug: "docs/modules" },
           ],
         },
         {
-          label: "Request Lifecycle & AOP",
+          label: "Data & Configuration",
           items: [
-            { label: "Guards, Interceptors & Filters", slug: "docs/aop-lifecycle" },
-            { label: "Middlewares & App Lifecycle Hooks", slug: "docs/middlewares-and-hooks" },
-          ],
-        },
-        {
-          label: "Infrastructure",
-          items: [
-            { label: "Configuration & Environment", slug: "docs/configuration" },
-            { label: "Authentication & JWT", slug: "docs/authentication" },
-          ],
-        },
-        {
-          label: "Database & Optimization",
-          items: [
-            { label: "Prisma ORM & @Transactional", slug: "docs/prisma-orm" },
+            { label: "9. Prisma ORM Integration", slug: "docs/prisma-orm" },
+            { label: "10. Database Configuration", slug: "docs/database-configuration" },
+            { label: "11. Environment Variables", slug: "docs/configuration" },
             { label: "DataLoader, Profiler & Pagination", slug: "docs/n-plus-one-and-pagination" },
           ],
         },
         {
-          label: "Type Safety & Concurrency",
+          label: "Security, Errors & OpenAPI",
           items: [
-            { label: "Strict DTOs & Typed Responses", slug: "docs/type-safety" },
-            { label: "Async Context & Concurrency", slug: "docs/concurrency" },
+            { label: "12. Authentication & Authorization", slug: "docs/authentication" },
+            { label: "13. Exception Handling", slug: "docs/exception-handling" },
+            { label: "14. API Documentation (OpenAPI)", slug: "docs/api-documentation" },
           ],
         },
         {
-          label: "Reference & Examples",
+          label: "Testing, Production & Ecosystem",
           items: [
+            { label: "15. Testing", slug: "docs/testing" },
+            { label: "16. Production Deployment", slug: "docs/production-deployment" },
+            { label: "17. Advanced Usage & Ecosystem", slug: "docs/advanced-usage" },
+            { label: "18. CLI Reference", slug: "docs/cli-reference" },
+          ],
+        },
+        {
+          label: "Guides & Reference",
+          items: [
+            { label: "19. Best Practices", slug: "docs/best-practices" },
+            { label: "20. Troubleshooting", slug: "docs/troubleshooting" },
             { label: "API Reference", slug: "docs/api-reference" },
             { label: "Task Manager Example", slug: "docs/example-task-manager" },
           ],

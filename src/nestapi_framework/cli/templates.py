@@ -286,7 +286,6 @@ class {SingularPascal}(BaseModel):
 CRUD_SERVICE_TEMPLATE = """\
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Any
 
 from nestapi_framework import Injectable, NotFoundException
@@ -300,86 +299,40 @@ from .entities.{singular} import {SingularPascal}
 
 @Injectable()
 class {Pascal}Service:
-    \"\"\"Business logic and persistence orchestration for {snake}.\"\"\"
+    \"\"\"Business logic and Prisma persistence orchestration for {snake}.\"\"\"
 
     _MODEL_NAME = "{singular}"
 
     def __init__(self, db: DatabaseService) -> None:
         self._db = db
-        self._store: dict[int, {SingularPascal}] = {{}}
-        self._next_id = 1
 
-    def _prisma_delegate(self) -> Any | None:
-        if not self._db.is_connected or self._db.client is None:
-            return None
-        return getattr(self._db.client, self._MODEL_NAME, None)
+    @property
+    def _delegate(self) -> Any:
+        return getattr(self._db.active_client, self._MODEL_NAME)
 
     async def create(self, dto: Create{SingularPascal}Dto) -> {SingularPascal}:
-        delegate = self._prisma_delegate()
-        if delegate is not None:
-            record = await delegate.create(data=dto.model_dump(exclude_none=True))
-            return {SingularPascal}.model_validate(record, from_attributes=True)
-
-        now = datetime.now(timezone.utc)
-        entity = {SingularPascal}(
-            id=self._next_id,
-            name=dto.name,
-            description=dto.description,
-            created_at=now,
-            updated_at=now,
-        )
-        self._store[self._next_id] = entity
-        self._next_id += 1
-        return entity
+        record = await self._delegate.create(data=dto.model_dump(exclude_none=True))
+        return {SingularPascal}.model_validate(record, from_attributes=True)
 
     async def find_all(self, *, skip: int = 0, limit: int = 20) -> list[{SingularPascal}]:
-        delegate = self._prisma_delegate()
-        if delegate is not None:
-            records = await delegate.find_many(skip=skip, take=limit)
-            return [
-                {SingularPascal}.model_validate(r, from_attributes=True) for r in records
-            ]
-
-        items = list(self._store.values())
-        return items[skip : skip + limit]
+        records = await self._delegate.find_many(skip=skip, take=limit)
+        return [{SingularPascal}.model_validate(r, from_attributes=True) for r in records]
 
     async def find_one(self, item_id: int) -> {SingularPascal}:
-        delegate = self._prisma_delegate()
-        if delegate is not None:
-            record = await delegate.find_unique(where={{"id": item_id}})
-            if record is None:
-                raise NotFoundException(f"{SingularPascal} {{item_id}} not found")
-            return {SingularPascal}.model_validate(record, from_attributes=True)
-
-        entity = self._store.get(item_id)
-        if entity is None:
+        record = await self._delegate.find_unique(where={{"id": item_id}})
+        if record is None:
             raise NotFoundException(f"{SingularPascal} {{item_id}} not found")
-        return entity
+        return {SingularPascal}.model_validate(record, from_attributes=True)
 
     async def update(self, item_id: int, dto: Update{SingularPascal}Dto) -> {SingularPascal}:
-        existing = await self.find_one(item_id)
+        await self.find_one(item_id)
         updates = dto.model_dump(exclude_unset=True)
-
-        delegate = self._prisma_delegate()
-        if delegate is not None:
-            record = await delegate.update(where={{"id": item_id}}, data=updates)
-            return {SingularPascal}.model_validate(record, from_attributes=True)
-
-        updated = existing.model_copy(
-            update={{**updates, "updated_at": datetime.now(timezone.utc)}}
-        )
-        self._store[item_id] = updated
-        return updated
+        record = await self._delegate.update(where={{"id": item_id}}, data=updates)
+        return {SingularPascal}.model_validate(record, from_attributes=True)
 
     async def remove(self, item_id: int) -> dict[str, Any]:
         await self.find_one(item_id)
-
-        delegate = self._prisma_delegate()
-        if delegate is not None:
-            await delegate.delete(where={{"id": item_id}})
-            return {{"deleted": True, "id": item_id}}
-
-        del self._store[item_id]
+        await self._delegate.delete(where={{"id": item_id}})
         return {{"deleted": True, "id": item_id}}
 """
 
@@ -641,69 +594,47 @@ S_DB_PRISMA_SERVICE = """\
 from __future__ import annotations
 
 import logging
-from typing import Any
 
-from nestapi_framework import (
-    Injectable,
-    OnApplicationShutdown,
-    OnModuleInit,
-    Scope,
-)
+from nestapi_framework import Injectable, PrismaConfig, PrismaService, Scope
 
 from config.environment import Environment
-
-from .prisma_client import create_prisma_client
 
 logger = logging.getLogger("app.database")
 
 
 @Injectable(scope=Scope.SINGLETON)
-class DatabaseService(OnModuleInit, OnApplicationShutdown):
-    \"\"\"Centralized, lifecycle-managed Prisma database provider.\"\"\"
+class DatabaseService(PrismaService):
+    \"\"\"Unified PrismaService supporting @Transactional() and BaseRepository.\"\"\"
 
     def __init__(self) -> None:
         env = Environment.from_env()
-        self._client: Any | None = create_prisma_client(env.database_url or None)
-        self._connected = False
-
-    @property
-    def client(self) -> Any | None:
-        \"\"\"Return the underlying Prisma client instance, or None if not configured.\"\"\"
-        return self._client
-
-    @property
-    def is_connected(self) -> bool:
-        \"\"\"Return True when the database connection is active.\"\"\"
-        return self._connected
-
-    async def on_module_init(self) -> None:
-        if self._client is not None and not self._connected:
-            await self._client.connect()
-            self._connected = True
-            logger.info("Connected to database via Prisma.")
-
-    async def on_application_shutdown(self) -> None:
-        if self._client is not None and self._connected:
-            await self._client.disconnect()
-            self._connected = False
-            logger.info("Disconnected from database.")
+        super().__init__(
+            PrismaConfig(
+                datasource_url=env.database_url or None,
+                log_queries=env.debug,
+                dev_fallback=True,
+            )
+        )
 """
 
 S_DB_MODULE = """\
 from __future__ import annotations
 
-from nestapi_framework import Global, Module
+from nestapi_framework import ExistingProvider, Global, Module, PrismaService
 
 from .prisma_service import DatabaseService
 
 
 @Global()
 @Module(
-    providers=[DatabaseService],
-    exports=[DatabaseService],
+    providers=[
+        DatabaseService,
+        ExistingProvider(provide=PrismaService, use_existing=DatabaseService),
+    ],
+    exports=[DatabaseService, PrismaService],
 )
 class DatabaseModule:
-    \"\"\"Global database module providing `DatabaseService` across all apps.\"\"\"
+    \"\"\"Global database module providing both `DatabaseService` and `PrismaService`.\"\"\"
 
 
 database_module = DatabaseModule
@@ -926,7 +857,6 @@ class User(BaseModel):
 S_USERS_SERVICE = """\
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Any
 
 from nestapi_framework import Injectable, NotFoundException
@@ -940,77 +870,34 @@ from .entities.user import User
 
 @Injectable()
 class UsersService:
-    \"\"\"Business logic for managing users.\"\"\"
+    \"\"\"Business logic for managing users via PrismaService.\"\"\"
 
     def __init__(self, db: DatabaseService) -> None:
         self._db = db
-        self._store: dict[int, User] = {}
-        self._next_id = 1
-
-    def _prisma_delegate(self) -> Any | None:
-        if not self._db.is_connected or self._db.client is None:
-            return None
-        return getattr(self._db.client, "user", None)
 
     async def find_all(self, *, skip: int = 0, limit: int = 20) -> list[User]:
-        delegate = self._prisma_delegate()
-        if delegate is not None:
-            records = await delegate.find_many(skip=skip, take=limit)
-            return [User.model_validate(r, from_attributes=True) for r in records]
-        return list(self._store.values())[skip : skip + limit]
+        records = await self._db.active_client.user.find_many(skip=skip, take=limit)
+        return [User.model_validate(r, from_attributes=True) for r in records]
 
     async def find_one(self, user_id: int) -> User:
-        delegate = self._prisma_delegate()
-        if delegate is not None:
-            record = await delegate.find_unique(where={"id": user_id})
-            if record is None:
-                raise NotFoundException(f"User {user_id} not found")
-            return User.model_validate(record, from_attributes=True)
-
-        user = self._store.get(user_id)
-        if user is None:
+        record = await self._db.active_client.user.find_unique(where={"id": user_id})
+        if record is None:
             raise NotFoundException(f"User {user_id} not found")
-        return user
+        return User.model_validate(record, from_attributes=True)
 
     async def create(self, dto: CreateUserDto) -> User:
-        delegate = self._prisma_delegate()
-        if delegate is not None:
-            record = await delegate.create(data=dto.model_dump())
-            return User.model_validate(record, from_attributes=True)
-
-        now = datetime.now(timezone.utc)
-        user = User(
-            id=self._next_id,
-            name=dto.name,
-            email=dto.email,
-            created_at=now,
-            updated_at=now,
-        )
-        self._store[self._next_id] = user
-        self._next_id += 1
-        return user
+        record = await self._db.active_client.user.create(data=dto.model_dump())
+        return User.model_validate(record, from_attributes=True)
 
     async def update(self, user_id: int, dto: UpdateUserDto) -> User:
-        existing = await self.find_one(user_id)
+        await self.find_one(user_id)
         updates = dto.model_dump(exclude_unset=True)
-        delegate = self._prisma_delegate()
-        if delegate is not None:
-            record = await delegate.update(where={"id": user_id}, data=updates)
-            return User.model_validate(record, from_attributes=True)
-
-        updated = existing.model_copy(
-            update={**updates, "updated_at": datetime.now(timezone.utc)}
-        )
-        self._store[user_id] = updated
-        return updated
+        record = await self._db.active_client.user.update(where={"id": user_id}, data=updates)
+        return User.model_validate(record, from_attributes=True)
 
     async def remove(self, user_id: int) -> dict[str, Any]:
         await self.find_one(user_id)
-        delegate = self._prisma_delegate()
-        if delegate is not None:
-            await delegate.delete(where={"id": user_id})
-            return {"deleted": True, "id": user_id}
-        del self._store[user_id]
+        await self._db.active_client.user.delete(where={"id": user_id})
         return {"deleted": True, "id": user_id}
 """
 

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import Any, TypeVar
+from collections.abc import Awaitable, Callable
+from typing import Any, Protocol, TypeVar, runtime_checkable
 
 from nestapi_framework.common.interfaces import (
     CanActivate,
     ExceptionFilter,
+    ExecutionContext,
     Interceptor,
     PipeTransform,
 )
@@ -20,10 +21,22 @@ CATCH_METADATA_KEY = "__nestapi_catch__"
 CUSTOM_METADATA_KEY = "__nestapi_custom_metadata__"
 PUBLIC_METADATA_KEY = "is_public"
 ROLES_METADATA_KEY = "roles"
+PERMISSIONS_METADATA_KEY = "permissions"
+POLICIES_METADATA_KEY = "policies"
+
+
+@runtime_checkable
+class PolicyHandlerProtocol(Protocol):
+    """Object-oriented ABAC policy handler evaluated by `PoliciesGuard`."""
+
+    def handle(self, user: Any, context: ExecutionContext) -> bool | Awaitable[bool]: ...
+
+
+PolicyHandler = Callable[[Any, ExecutionContext], bool | Awaitable[bool]] | PolicyHandlerProtocol
 
 
 def UseGuards(*guards: type[CanActivate] | CanActivate) -> Callable[[T], T]:
-    """Attach one or more Guards to a controller class or route handler method."""
+    """Attach one or more Guards to a controller/gateway class or handler method."""
 
     def decorator(target: T) -> T:
         existing: tuple[type[CanActivate] | CanActivate, ...] = getattr(
@@ -36,7 +49,7 @@ def UseGuards(*guards: type[CanActivate] | CanActivate) -> Callable[[T], T]:
 
 
 def UseInterceptors(*interceptors: type[Interceptor] | Interceptor) -> Callable[[T], T]:
-    """Attach one or more Interceptors to a controller class or route handler method."""
+    """Attach one or more Interceptors to a controller/gateway class or handler method."""
 
     def decorator(target: T) -> T:
         existing: tuple[type[Interceptor] | Interceptor, ...] = getattr(
@@ -49,7 +62,7 @@ def UseInterceptors(*interceptors: type[Interceptor] | Interceptor) -> Callable[
 
 
 def UseFilters(*filters: type[ExceptionFilter] | ExceptionFilter) -> Callable[[T], T]:
-    """Attach one or more ExceptionFilters to a controller class or route handler method."""
+    """Attach one or more ExceptionFilters to a controller/gateway class or handler method."""
 
     def decorator(target: T) -> T:
         existing: tuple[type[ExceptionFilter] | ExceptionFilter, ...] = getattr(
@@ -104,7 +117,7 @@ def get_catch_metadata(filter_cls: type[Any]) -> tuple[type[Exception], ...]:
 
 
 def UsePipes(*pipes: type[PipeTransform] | PipeTransform) -> Callable[[T], T]:
-    """Attach one or more Pipes to a controller class or route handler method."""
+    """Attach one or more Pipes to a controller/gateway class or handler method."""
 
     def decorator(target: T) -> T:
         existing: tuple[type[PipeTransform] | PipeTransform, ...] = getattr(
@@ -159,3 +172,27 @@ def get_roles(target: Any) -> tuple[str, ...]:
     """Return the roles attached to `target` via `@Roles(...)`."""
     roles: tuple[str, ...] = get_custom_metadata(ROLES_METADATA_KEY, target, ())
     return roles
+
+
+def Permissions(*permissions: str) -> Callable[[T], T]:
+    """Attach fine-grained permission strings to a controller or route handler."""
+    return SetMetadata(PERMISSIONS_METADATA_KEY, permissions)
+
+
+def get_permissions(target: Any) -> tuple[str, ...]:
+    """Return permission strings attached via `@Permissions(...)`."""
+    perms: tuple[str, ...] = get_custom_metadata(PERMISSIONS_METADATA_KEY, target, ())
+    return perms
+
+
+def CheckPolicies(*policies: PolicyHandler | type[PolicyHandlerProtocol]) -> Callable[[T], T]:
+    """Attach ABAC policy callbacks or policy classes to a controller or route handler."""
+    return SetMetadata(POLICIES_METADATA_KEY, policies)
+
+
+def get_policies(target: Any) -> tuple[PolicyHandler | type[PolicyHandlerProtocol], ...]:
+    """Return policy handlers attached via `@CheckPolicies(...)`."""
+    policies: tuple[PolicyHandler | type[PolicyHandlerProtocol], ...] = get_custom_metadata(
+        POLICIES_METADATA_KEY, target, ()
+    )
+    return policies

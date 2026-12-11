@@ -1,16 +1,30 @@
 from __future__ import annotations
 
+import asyncio
+import code
+import importlib
+import importlib.util
+import inspect
 import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any, NoReturn
 
 import typer
 from rich.console import Console
 from rich.panel import Panel
 from rich.progress import Progress, SpinnerColumn, TextColumn
+from rich.table import Table
 
 from nestapi_framework import __version__
+from nestapi_framework.cli.commands import run_management_command
+from nestapi_framework.cli.prisma_schema import (
+    FieldSpec,
+    append_model_to_schema,
+    parse_fields_spec,
+    parse_prisma_models,
+)
 from nestapi_framework.cli.templates import (
     APP_CONTROLLER_TEMPLATE,
     APP_SERVICE_TEMPLATE,
@@ -106,7 +120,7 @@ def _write_file(path: Path, content: str) -> None:
     console.print(f"[green]CREATE[/]  {path}")
 
 
-def _error(msg: str, code: int = 1) -> None:
+def _error(msg: str, code: int = 1) -> NoReturn:
     console.print(Panel(f"[red]{msg}[/]", title="[red]Error[/]", border_style="red"))
     raise typer.Exit(code)
 
@@ -204,7 +218,7 @@ def _scaffold_files(root: Path, project: str, pascal: str, db: str) -> list[tupl
         'version = "0.1.0"\n'
         'requires-python = ">=3.11"\n'
         "dependencies = [\n"
-        '    "nestapi-framework>=0.2.0",\n'
+        '    "nestapi-framework>=3.0.0",\n'
         "]\n\n"
         "[project.optional-dependencies]\n"
         'prisma = ["nestapi-framework[prisma]"]\n'
@@ -408,13 +422,89 @@ def generate_app_cmd(
     console.print(f"[bold green]✓[/] App [cyan]{snake}[/] generated at [dim]{target}[/]")
 
 
+def _render_custom_dtos(
+    singular_pascal: str,
+    singular: str,
+    fields: list[FieldSpec],
+) -> tuple[str, str, str]:
+    """Render CreateDTO, UpdateDTO, and Entity files tailored to `fields`."""
+    needs_dt = any(f.py_type == "datetime" for f in fields)
+    needs_any = any("Any" in f.py_type for f in fields)
+    extra_imports = []
+    if needs_dt:
+        extra_imports.append("from datetime import datetime")
+    if needs_any:
+        extra_imports.append("from typing import Any")
+    imp_block = ("\n".join(extra_imports) + "\n\n") if extra_imports else ""
+
+    create_lines: list[str] = []
+    update_lines: list[str] = []
+    entity_lines: list[str] = ["    id: int"]
+
+    for f in fields:
+        if f.name in {"id", "created_at", "updated_at", "createdAt", "updatedAt"}:
+            continue
+        if f.optional:
+            create_lines.append(f"    {f.name}: {f.py_type} | None = None")
+            entity_lines.append(f"    {f.name}: {f.py_type} | None = None")
+        else:
+            create_lines.append(f"    {f.name}: {f.py_type}")
+            entity_lines.append(f"    {f.name}: {f.py_type}")
+        update_lines.append(f"    {f.name}: {f.py_type} | None = None")
+
+    if not create_lines:
+        create_lines = ["    name: str = Field(..., min_length=1, max_length=120)"]
+        update_lines = ["    name: str | None = Field(default=None, min_length=1, max_length=120)"]
+        entity_lines.append("    name: str")
+
+    create_src = (
+        "from __future__ import annotations\n\n"
+        f"{imp_block}"
+        "from pydantic import BaseModel, Field\n\n\n"
+        f"class Create{singular_pascal}Dto(BaseModel):\n"
+        f'    """Request payload for creating a {singular}."""\n\n' + "\n".join(create_lines) + "\n"
+    )
+    update_src = (
+        "from __future__ import annotations\n\n"
+        f"{imp_block}"
+        "from pydantic import BaseModel, Field\n\n\n"
+        f"class Update{singular_pascal}Dto(BaseModel):\n"
+        f'    """Request payload for partially updating a {singular}."""\n\n'
+        + "\n".join(update_lines)
+        + "\n"
+    )
+    entity_src = (
+        "from __future__ import annotations\n\n"
+        "from datetime import datetime, timezone\n"
+        + ("from typing import Any\n" if needs_any else "")
+        + "\nfrom pydantic import BaseModel, Field\n\n\n"
+        f"class {singular_pascal}(BaseModel):\n"
+        f'    """Domain entity and response schema for {singular}."""\n\n'
+        + "\n".join(entity_lines)
+        + "\n    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))\n"
+        "    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))\n"
+    )
+    return create_src, update_src, entity_src
+
+
 @generate_app.command("resource")
 def generate_resource(
     name: str = typer.Argument(..., help="Resource app name (e.g. products, orders)."),
     crud: bool = typer.Option(True, "--crud/--no-crud", help="Generate full CRUD endpoints."),
+    fields: str | None = typer.Option(
+        None,
+        "--fields",
+        "-f",
+        help="Optional field specs, e.g. 'title:str price:float published:bool'.",
+    ),
+    sync_prisma: bool = typer.Option(
+        True,
+        "--sync-prisma/--no-sync-prisma",
+        help="Append generated model to prisma/schema.prisma if present.",
+    ),
     path: Path | None = typer.Option(None, "--path", "-p", help="Base apps directory."),
 ) -> None:
-    """Generate a domain app resource, optionally with full async CRUD endpoints."""
+    """Generate a domain app resource, optionally with full async CRUD and Prisma schema sync."""
     parts = _validate_name(name)
     if len(parts) != 1:
         _error("Resource name must be a single segment (e.g. products, orders).")
@@ -427,6 +517,7 @@ def generate_resource(
     project_root = _find_project_root()
     base_dir = _resolve_apps_base(path, project_root)
     target = base_dir / snake
+    parsed_fields = parse_fields_spec(fields) if fields else []
 
     if not crud:
         _write_file(target / "__init__.py", "")
@@ -449,34 +540,102 @@ def generate_resource(
             "singular": singular,
             "SingularPascal": singular_pascal,
         }
+        if parsed_fields:
+            create_dto_src, update_dto_src, entity_src = _render_custom_dtos(
+                singular_pascal, singular, parsed_fields
+            )
+        else:
+            create_dto_src = CRUD_CREATE_DTO_TEMPLATE.format(**fmt)
+            update_dto_src = CRUD_UPDATE_DTO_TEMPLATE.format(**fmt)
+            entity_src = CRUD_ENTITY_TEMPLATE.format(**fmt)
+
         _write_file(target / "__init__.py", "")
         _write_file(target / "app.py", APP_TEMPLATE.format(**fmt))
         _write_file(target / "controller.py", CRUD_CONTROLLER_TEMPLATE.format(**fmt))
         _write_file(target / "service.py", CRUD_SERVICE_TEMPLATE.format(**fmt))
         _write_file(target / "dto" / "__init__.py", "")
-        _write_file(
-            target / "dto" / f"create_{singular}.py",
-            CRUD_CREATE_DTO_TEMPLATE.format(**fmt),
-        )
-        _write_file(
-            target / "dto" / f"update_{singular}.py",
-            CRUD_UPDATE_DTO_TEMPLATE.format(**fmt),
-        )
+        _write_file(target / "dto" / f"create_{singular}.py", create_dto_src)
+        _write_file(target / "dto" / f"update_{singular}.py", update_dto_src)
         _write_file(target / "entities" / "__init__.py", "")
-        _write_file(
-            target / "entities" / f"{singular}.py",
-            CRUD_ENTITY_TEMPLATE.format(**fmt),
-        )
+        _write_file(target / "entities" / f"{singular}.py", entity_src)
         _write_file(target / "tests" / "__init__.py", "")
         _write_file(
             target / "tests" / f"test_{snake}.py",
             CRUD_TEST_TEMPLATE.format(**fmt),
         )
 
+    if sync_prisma and project_root is not None:
+        schema_path = project_root / "prisma" / "schema.prisma"
+        if append_model_to_schema(schema_path, singular_pascal, parsed_fields):
+            console.print(f"[cyan]UPDATE[/]  {schema_path} (added model {singular_pascal})")
+
     if path is None and project_root is not None:
         _auto_register_app(project_root, snake, pascal)
 
     console.print(f"[bold green]✓[/] Resource [cyan]{snake}[/] generated at [dim]{target}[/]")
+
+
+@generate_app.command("from-schema")
+def generate_from_schema(
+    schema: Path = typer.Option(
+        Path("prisma/schema.prisma"),
+        "--schema",
+        "-s",
+        help="Path to prisma/schema.prisma.",
+    ),
+    model: str | None = typer.Option(
+        None,
+        "--model",
+        "-m",
+        help="Generate only a single model by name (default: all models).",
+    ),
+    path: Path | None = typer.Option(None, "--path", "-p", help="Base apps directory."),
+) -> None:
+    """Scaffold complete NestAPI CRUD apps directly from `prisma/schema.prisma` models."""
+    if not schema.is_file():
+        _error(f"Prisma schema file not found at '{schema}'.")
+
+    models = parse_prisma_models(schema.read_text(encoding="utf-8"))
+    if model:
+        models = [m for m in models if m.name.lower() == model.lower()]
+        if not models:
+            _error(f"Model '{model}' not found in '{schema}'.")
+
+    project_root = _find_project_root()
+    base_dir = _resolve_apps_base(path, project_root)
+
+    for m_spec in models:
+        singular = snake_case(m_spec.name)
+        plural = singular if singular.endswith("s") else f"{singular}s"
+        pascal = pascal_case(plural)
+        singular_pascal = m_spec.name
+        target = base_dir / plural
+
+        fmt = {
+            "Pascal": pascal,
+            "snake": plural,
+            "singular": singular,
+            "SingularPascal": singular_pascal,
+        }
+        create_src, update_src, entity_src = _render_custom_dtos(
+            singular_pascal, singular, list(m_spec.fields)
+        )
+        _write_file(target / "__init__.py", "")
+        _write_file(target / "app.py", APP_TEMPLATE.format(**fmt))
+        _write_file(target / "controller.py", CRUD_CONTROLLER_TEMPLATE.format(**fmt))
+        _write_file(target / "service.py", CRUD_SERVICE_TEMPLATE.format(**fmt))
+        _write_file(target / "dto" / "__init__.py", "")
+        _write_file(target / "dto" / f"create_{singular}.py", create_src)
+        _write_file(target / "dto" / f"update_{singular}.py", update_src)
+        _write_file(target / "entities" / "__init__.py", "")
+        _write_file(target / "entities" / f"{singular}.py", entity_src)
+        _write_file(target / "tests" / "__init__.py", "")
+        _write_file(target / "tests" / f"test_{plural}.py", CRUD_TEST_TEMPLATE.format(**fmt))
+
+        if path is None and project_root is not None:
+            _auto_register_app(project_root, plural, pascal)
+
+    console.print(f"[bold green]✓[/] Generated {len(models)} app(s) from [cyan]{schema}[/]")
 
 
 @generate_app.command("module")
@@ -755,6 +914,173 @@ def db_studio() -> None:
     """Run: prisma studio"""
     _check_prisma()
     subprocess.run(["prisma", "studio"])
+
+
+def _load_project_nest_app(target: str = "main:nest_app") -> Any:
+    """Import the project's `NestAPI` or `Application` object (adding `src/` to `sys.path`)."""
+    cwd = Path.cwd()
+    src_dir = cwd / "src"
+    if src_dir.is_dir() and str(src_dir) not in sys.path:
+        sys.path.insert(0, str(src_dir))
+    if str(cwd) not in sys.path:
+        sys.path.insert(0, str(cwd))
+
+    mod_name, _, attr_name = target.partition(":")
+    attr_name = attr_name or "nest_app"
+    try:
+        mod = importlib.import_module(mod_name)
+    except Exception as exc:
+        _error(f"Could not import '{mod_name}': {exc}")
+    obj = getattr(mod, attr_name, None)
+    if obj is None:
+        _error(f"Module '{mod_name}' does not expose '{attr_name}'.")
+    return obj
+
+
+@db_app.command("seed")
+def db_seed(
+    file: Path = typer.Option(Path("prisma/seed.py"), "--file", "-f", help="Seed script path."),
+    target: str = typer.Option("main:nest_app", "--target", help="NestAPI app target."),
+) -> None:
+    """Run a database seed script (`async def seed(app)` or `main()`) inside the DI container."""
+    seed_path = file if file.is_file() else Path("src/database/seed.py")
+    if not seed_path.is_file():
+        _error(f"Seed file not found at '{file}' or 'src/database/seed.py'.")
+
+    nest_obj = _load_project_nest_app(target)
+    built = nest_obj.build() if hasattr(nest_obj, "build") else nest_obj
+
+    async def _run_seed() -> None:
+        spec_mod = importlib.util.spec_from_file_location("_nestapi_seed", seed_path)
+        if spec_mod is None or spec_mod.loader is None:
+            _error(f"Unable to load seed module from '{seed_path}'.")
+        mod = importlib.util.module_from_spec(spec_mod)
+        spec_mod.loader.exec_module(mod)
+        fn = getattr(mod, "seed", None) or getattr(mod, "main", None)
+        if not callable(fn):
+            _error(f"Seed file '{seed_path}' must define `seed(app)` or `main(app)`.")
+
+        fapp = built.get_fastapi_instance()
+        async with fapp.router.lifespan_context(fapp):
+            sig = inspect.signature(fn)
+            raw = fn(built) if len(sig.parameters) >= 1 else fn()
+            if inspect.isawaitable(raw):
+                await raw
+
+    asyncio.run(_run_seed())
+    console.print(f"[bold green]✓[/] Database seeded successfully from [cyan]{seed_path}[/]")
+
+
+# ---------------------------------------------------------------------------
+# nestapi routes / doctor / run / shell
+# ---------------------------------------------------------------------------
+@app.command("routes")
+def list_routes(
+    target: str = typer.Option("main:nest_app", "--target", "-t", help="NestAPI app target."),
+) -> None:
+    """Display all registered HTTP, SSE, and WebSocket routes in a formatted table."""
+    nest_obj = _load_project_nest_app(target)
+    built = nest_obj.build() if hasattr(nest_obj, "build") else nest_obj
+
+    table = Table(title="NestAPI Registered Routes", show_lines=False)
+    table.add_column("Protocol", style="magenta", no_wrap=True)
+    table.add_column("Methods", style="cyan", no_wrap=True)
+    table.add_column("Path", style="green")
+    table.add_column("Handler", style="yellow")
+    table.add_column("Guards", style="dim")
+
+    for r in built.registered_routes:
+        table.add_row(
+            r.protocol,
+            ",".join(r.methods),
+            r.path,
+            f"{r.controller}.{r.handler}",
+            ", ".join(r.guards) if r.guards else ("@Public" if r.is_public else "-"),
+        )
+    console.print(table)
+
+
+@app.command("doctor")
+def doctor() -> None:
+    """Inspect project health: Python version, .env, Prisma schema, and module graph."""
+    table = Table(title="NestAPI Project Doctor")
+    table.add_column("Check", style="cyan")
+    table.add_column("Status", style="bold")
+    table.add_column("Details", style="dim")
+
+    py_ok = sys.version_info >= (3, 11)
+    table.add_row(
+        "Python >= 3.11",
+        "[green]OK[/]" if py_ok else "[red]FAIL[/]",
+        f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
+    )
+    table.add_row("NestAPI Version", "[green]OK[/]", __version__)
+
+    env_exists = Path(".env").is_file()
+    table.add_row(
+        ".env File",
+        "[green]OK[/]" if env_exists else "[yellow]WARN[/]",
+        ".env found" if env_exists else "Missing .env (using process environment)",
+    )
+
+    schema_path = Path("prisma/schema.prisma")
+    if schema_path.is_file():
+        models = parse_prisma_models(schema_path.read_text(encoding="utf-8"))
+        table.add_row(
+            "Prisma Schema",
+            "[green]OK[/]",
+            f"{len(models)} model(s): {', '.join(m.name for m in models) or 'none'}",
+        )
+    else:
+        table.add_row("Prisma Schema", "[yellow]WARN[/]", "prisma/schema.prisma not found")
+
+    src_app = Path("src/app.py")
+    if src_app.is_file():
+        table.add_row("App Layout", "[green]OK[/]", "src/app.py detected")
+    else:
+        table.add_row("App Layout", "[yellow]WARN[/]", "src/app.py not found in cwd")
+
+    console.print(table)
+
+
+@app.command("run")
+def run_command_cli(
+    command_name: str = typer.Argument(..., help="Registered @Command name."),
+    args: list[str] = typer.Argument(None, help="Positional arguments passed to the command."),
+    target: str = typer.Option("main:nest_app", "--target", "-t", help="NestAPI app target."),
+) -> None:
+    """Execute a DI-managed `@Command` inside the project's NestAPI container."""
+    nest_obj = _load_project_nest_app(target)
+    try:
+        asyncio.run(run_management_command(command_name, nest_obj, args=args or ()))
+    except Exception as exc:
+        _error(str(exc))
+
+
+@app.command("shell")
+def interactive_shell(
+    target: str = typer.Option("main:nest_app", "--target", "-t", help="NestAPI app target."),
+    eval_code: str | None = typer.Option(
+        None, "--eval", "-c", help="Execute a Python snippet with `app` pre-loaded and exit."
+    ),
+) -> None:
+    """Boot the NestAPI DI container and open an interactive Python shell (like Django shell)."""
+    nest_obj = _load_project_nest_app(target)
+    built = nest_obj.build() if hasattr(nest_obj, "build") else nest_obj
+    local_ns: dict[str, Any] = {
+        "nest_app": nest_obj,
+        "app": built,
+        "container": built.container,
+        "fastapi_app": built.get_fastapi_instance(),
+    }
+    if eval_code is not None:
+        exec(eval_code, local_ns)  # noqa: S102
+        return
+    banner = (
+        f"NestAPI v{__version__} Interactive Shell\n"
+        "Available globals: app, nest_app, container, fastapi_app"
+    )
+    code.interact(banner=banner, local=local_ns)
 
 
 if __name__ == "__main__":

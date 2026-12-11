@@ -24,7 +24,7 @@ jobs:
         run: ruff check .
       - name: Ruff format check
         run: ruff format --check .
-      - name: Mypy typecheck
+      - name: Mypy strict typecheck
         run: mypy src
 
   test:
@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -44,7 +44,24 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
-      - name: Verify package import
-        run: python -c "import nestapi_framework; print(nestapi_framework.__version__)"
+      - name: Verify package import & CLI
+        run: |
+          python -c "import nestapi_framework; print(nestapi_framework.__version__)"
+          nestapi --version
       - name: Run pytest
         run: pytest -v
+
+  docs-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: docs-site/package-lock.json
+      - name: Install docs dependencies & build
+        working-directory: docs-site
+        run: |
+          npm ci
+          npm run build

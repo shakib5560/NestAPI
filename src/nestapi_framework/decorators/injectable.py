@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any, TypeVar, overload
 
 from nestapi_framework.common.enums import Scope
+from nestapi_framework.decorators._localns import capture_localns
 
 T = TypeVar("T", bound=type[Any])
 
@@ -40,6 +41,7 @@ def Injectable(
 
     def decorator(target: T, resolved_scope: Scope) -> T:
         setattr(target, INJECTABLE_METADATA_KEY, InjectableMetadata(scope=resolved_scope))
+        capture_localns(target)
         return target
 
     if isinstance(cls_or_scope, type):

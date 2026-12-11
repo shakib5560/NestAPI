@@ -21,3 +21,23 @@ class HttpMethod(StrEnum):
     DELETE = "DELETE"
     OPTIONS = "OPTIONS"
     HEAD = "HEAD"
+
+
+class ContextType(StrEnum):
+    """Protocol type for multi-transport `ExecutionContext`."""
+
+    HTTP = "http"
+    WS = "ws"
+    SSE = "sse"
+    CLI = "cli"
+    QUEUE = "queue"
+    EVENT = "event"
+    RPC = "rpc"
+
+
+class Propagation(StrEnum):
+    """Transaction propagation behaviors for `@Transactional()`."""
+
+    REQUIRED = "REQUIRED"
+    NESTED = "NESTED"
+    REQUIRES_NEW = "REQUIRES_NEW"

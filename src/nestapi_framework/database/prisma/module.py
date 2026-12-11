@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+import inspect
+from collections.abc import Callable, Sequence
 from typing import Any
 
-from nestapi_framework.common.interfaces import ValueProvider
+from nestapi_framework.common.interfaces import FactoryProvider, ValueProvider
 from nestapi_framework.database.prisma.service import PrismaConfig, PrismaService
 from nestapi_framework.decorators.module import Global, Module
 
@@ -18,25 +19,15 @@ class PrismaModule:
         log_queries: bool = False,
         *,
         client_factory: Callable[[], Any] | None = None,
+        dev_fallback: bool = False,
         is_global: bool = True,
     ) -> type[Any]:
-        """Configure and return a dynamic ``@Module`` exporting ``PrismaService``.
-
-        Args:
-            datasource_url: Optional Prisma datasource URL override.
-            log_queries: When ``True``, query durations are recorded in
-                ``RequestContext.query_metrics`` for every ``BaseRepository`` call.
-            client_factory: Optional factory returning a pre-constructed Prisma
-                client (useful in tests to inject a fake client).
-            is_global: When ``True`` (the default) the returned module is decorated
-                with ``@Global()``, making ``PrismaService`` available application-wide
-                without each feature module needing to import ``PrismaModule``.
-                Pass ``is_global=False`` to opt into the strict explicit-import model.
-        """
+        """Configure and return a dynamic `@Module` exporting `PrismaService`."""
         config = PrismaConfig(
             datasource_url=datasource_url,
             log_queries=log_queries,
             client_factory=client_factory,
+            dev_fallback=dev_fallback,
         )
 
         @Module(
@@ -44,7 +35,7 @@ class PrismaModule:
                 ValueProvider(provide=PrismaConfig, use_value=config),
                 PrismaService,
             ],
-            exports=[PrismaService],
+            exports=[PrismaService, PrismaConfig],
         )
         class _PrismaDynamicModule:
             pass
@@ -55,3 +46,43 @@ class PrismaModule:
             Global()(_PrismaDynamicModule)
 
         return _PrismaDynamicModule
+
+    @classmethod
+    def for_root_async(
+        cls,
+        *,
+        use_factory: Callable[..., PrismaConfig | dict[str, Any]],
+        imports: Sequence[Any] = (),
+        inject: Sequence[Any] = (),
+        is_global: bool = True,
+    ) -> type[Any]:
+        """Asynchronously configure `PrismaModule` from injected providers."""
+
+        async def _cfg_factory(*deps: Any) -> PrismaConfig:
+            raw = use_factory(*deps)
+            res = await raw if inspect.isawaitable(raw) else raw
+            if isinstance(res, PrismaConfig):
+                return res
+            return PrismaConfig(**res)
+
+        @Module(
+            imports=imports,
+            providers=[
+                FactoryProvider(
+                    provide=PrismaConfig,
+                    use_factory=_cfg_factory,
+                    inject=inject,
+                ),
+                PrismaService,
+            ],
+            exports=[PrismaService, PrismaConfig],
+        )
+        class _PrismaAsyncDynamicModule:
+            pass
+
+        _PrismaAsyncDynamicModule.__name__ = "PrismaAsyncDynamicModule"
+
+        if is_global:
+            Global()(_PrismaAsyncDynamicModule)
+
+        return _PrismaAsyncDynamicModule

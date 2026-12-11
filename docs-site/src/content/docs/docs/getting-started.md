@@ -1,96 +1,37 @@
 ---
-title: Introduction & Installation
-description: Get started with NestAPI (nestapi-framework) — an enterprise OOP framework on top of FastAPI.
+title: Introduction & Overview
+description: What NestAPI v3.0.0 is, why it exists, verified capabilities, and planned roadmap.
 ---
 
-**NestAPI** (`nestapi-framework` on PyPI, `nestapi_framework` Python import package) is a NestJS-inspired, object-oriented framework built cleanly on top of **FastAPI**, **Pydantic v2**, and **Starlette**.
+**NestAPI** (`nestapi-framework` v3.0.0) is a modern Python 3.11+ backend framework built on **FastAPI**, **Starlette**, **Pydantic v2**, and **Prisma ORM**.
 
-It ships with a PEP 561 `py.typed` marker for strict static typing (`mypy --strict` / `pyright`).
+It combines:
+- **Django's developer ergonomics:** `src/apps/<domain>/` modular apps, batteries-included generators, `@Command` management tasks, `nestapi shell`, and an auto-generated `/admin` Studio.
+- **NestJS's enterprise OOP architecture:** `@App`, `@Module`, `@Global`, `DynamicModule`, `@Controller`, `@Injectable`, Guards, Pure-ASGI Middleware, Interceptors, Pipes, Exception Filters, `@WebSocketGateway`, and `Test.create_testing_module()`.
+- **FastAPI's raw async performance:** Boot-time AOT DI compilation (`CompiledInjectionPlan`), `O(V + E)` reverse-DAG scope coloring, Radix-Trie pure-ASGI middleware, and Tier-0 zero-allocation route dispatch.
 
-## Installation
+## Verified Feature Status
 
-We strongly recommend using a virtual environment. Some Linux distributions (Ubuntu 23.04+, Debian 12+) enforce PEP 668 and will refuse `pip install` outside a venv on the system interpreter.
+| Capability | Status |
+|---|---|
+| AOT DI Container, `Inject`/`InjectAll`, `ExistingProvider`, `async` factories, `for_root_async` | **Implemented (v3.0.0)** |
+| `O(V + E)` Reverse-DAG Captive Dependency Protection & `strict_scopes` | **Implemented (v3.0.0)** |
+| Pure-ASGI Radix-Trie Middleware Engine & Tier-0 Zero-Overhead Routing | **Implemented (v3.0.0)** |
+| Prisma Suite (`PrismaModule`, `BaseRepository` soft-delete & multi-tenancy, `PrismaFilterSet`, `@Transactional` savepoints, `BaseDataLoader`, `QueryProfilerInterceptor`, `PrismaFactory`) | **Implemented (v3.0.0)** |
+| Hardened Auth (`JwtModule` with `typ`/`jti`/rotation, `PasswordService`, `RolesGuard`, `PermissionsGuard`, `PoliciesGuard`, `ApiKeyAuthGuard`, Swagger `SecurityScheme`) | **Implemented (v3.0.0)** |
+| Parameter Decorators (`CurrentUser`, `CurrentUserAs`, `CurrentTenant`, `ClientIp`, `RequestId`, `create_param_decorator`) | **Implemented (v3.0.0)** |
+| DTO Mapped Types (`RequestDTO`, `ResponseDTO`, `PartialDTO`, `PickDTO`, `OmitDTO`) & Typed `ConfigModule.for_root(schema=...)` | **Implemented (v3.0.0)** |
+| Signals (`@OnEvent`), Singleflight Cache (`@Cacheable`, `@Idempotent`), Throttling (`@Throttle`) | **Implemented (v3.0.0)** |
+| `@WebSocketGateway`, `@Sse`, `ScheduleModule`, `QueueModule`, `TerminusModule`, `StorageModule`, `AdminModule`, `Test.create_testing_module()` | **Implemented (v3.0.0)** |
+| Official Redis / S3 Distributed Adapters, `SecurityModule` (Helmet/CSP), `MailModule`, `TelemetryModule` | **Planned (v3.1+)** |
+
+## Quick Start
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-
-# Core framework
 pip install nestapi-framework
-
-# With Prisma ORM support
-pip install "nestapi-framework[prisma]"
-
-# With JWT authentication support
-pip install "nestapi-framework[jwt]"
-```
-
-**Requirements:** Python `3.11+`
-
-Verify the installation and check the version:
-
-```bash
-nestapi --version
-# nestapi-framework 0.2.0
-```
-
-## Scaffold a New Project
-
-The fastest way to start is `nestapi new`:
-
-```bash
-nestapi new my-service
-```
-
-This launches an interactive prompt to choose your database (PostgreSQL, MySQL, or SQLite) and generates a complete, runnable project structure. See [Project Structure](/docs/project-structure) for the full layout.
-
-Then start the development server:
-
-```bash
+nestapi new my-api --db sqlite
+cd my-api
 nestapi dev
 ```
 
-## Quick Start (Manual)
-
-If you prefer to wire things up yourself:
-
-```python
-from nestapi_framework import AppFactory, Controller, Get, Injectable, Module
-
-
-@Injectable()
-class GreetingService:
-    def greet(self, name: str) -> dict[str, str]:
-        return {"message": f"Hello, {name}!"}
-
-
-@Controller("/greetings", tags=["Greetings"])
-class GreetingController:
-    def __init__(self, service: GreetingService) -> None:
-        self._service = service
-
-    @Get("/{name}")
-    async def say_hello(self, name: str) -> dict[str, str]:
-        return self._service.greet(name)
-
-
-@Module(
-    controllers=[GreetingController],
-    providers=[GreetingService],
-)
-class AppModule:
-    pass
-
-
-app = AppFactory.create(AppModule, title="My NestAPI Service")
-fastapi_app = app.get_fastapi_instance()
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8000)
-```
-
-Visit `http://127.0.0.1:8000/docs` to view the native FastAPI Swagger UI.
-
-## Escape Hatch to FastAPI
-
-`Application.get_fastapi_instance()` returns the underlying `FastAPI` instance so you can mount existing FastAPI routers, lifespan hooks, or Starlette extensions at any time.
+Open `http://127.0.0.1:8000/docs` for interactive Swagger UI.
