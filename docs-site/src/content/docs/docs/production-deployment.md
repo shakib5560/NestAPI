@@ -1,6 +1,6 @@
 ---
 title: Production Deployment
-description: Deploy NestAPI v3.0.0 with Uvicorn workers, orjson fast serialization, Prisma migrations, and Kubernetes health probes.
+description: Deploy NestAPI v3.0.1 with Uvicorn workers, orjson fast serialization, Prisma migrations, and Kubernetes health probes.
 ---
 
 ## 1. Install Production Extras

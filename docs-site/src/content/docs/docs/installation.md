@@ -1,6 +1,6 @@
 ---
 title: Installation & Setup
-description: Install nestapi-framework v3.0.0 and configure optional extras for Prisma ORM, JWT auth, fast JSON, and development tooling.
+description: Install nestapi-framework v3.0.1 and configure optional extras for Prisma ORM, JWT auth, fast JSON, and development tooling.
 ---
 
 ## Requirements
@@ -34,4 +34,4 @@ python -c "import nestapi_framework; print(nestapi_framework.__version__)"
 
 ## Zero-Config Local Development
 
-Every subsystem in NestAPI v3.0.0 ships with a **zero-dependency local/in-memory default** (`DevFallbackPrismaClient`, `InMemoryCacheBackend`, `InMemoryQueueBackend`, `ThrottlerService`, `LocalFileStorage`, `PasswordService` via stdlib `scrypt`), so you can scaffold and run a full project immediately before provisioning PostgreSQL or Redis.
+Every subsystem in NestAPI v3.0.1 ships with a **zero-dependency local/in-memory default** (`DevFallbackPrismaClient`, `InMemoryCacheBackend`, `InMemoryQueueBackend`, `ThrottlerService`, `LocalFileStorage`, `PasswordService` via stdlib `scrypt`), so you can scaffold and run a full project immediately before provisioning PostgreSQL or Redis.

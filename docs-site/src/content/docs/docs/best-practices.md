@@ -1,6 +1,6 @@
 ---
 title: Best Practices
-description: Architectural patterns for maximum FastAPI throughput, strict type safety, and clean domain boundaries in NestAPI v3.0.0.
+description: Architectural patterns for maximum FastAPI throughput, strict type safety, and clean domain boundaries in NestAPI v3.0.1.
 ---
 
 ## 1. Keep Controllers Thin & Singleton-Safe

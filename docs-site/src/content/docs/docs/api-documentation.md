@@ -13,7 +13,7 @@ Because [`RouterAdapter`](/docs/controllers) synthesizes exact Python function s
 
 ## Automatic Guard Security Scheme Synthesis
 
-In NestAPI v3.0.0, guards can declare OpenAPI security metadata (`openapi_security_name` and `openapi_security_scheme`). Built-in guards ship with this pre-configured:
+In NestAPI v3.0.1, guards can declare OpenAPI security metadata (`openapi_security_name` and `openapi_security_scheme`). Built-in guards ship with this pre-configured:
 
 - `JwtAuthGuard` -> `BearerAuth` (`http` / `bearer` / `JWT`)
 - `ApiKeyAuthGuard` -> `ApiKeyAuth` (`apiKey` in `X-API-Key` header)

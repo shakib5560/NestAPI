@@ -1,6 +1,6 @@
 ---
 title: CLI Reference
-description: Complete command reference for the nestapi v3.0.0 developer CLI.
+description: Complete command reference for the nestapi v3.0.1 developer CLI.
 ---
 
 Both `nestapi` and `nestapi-framework` entrypoints invoke the same Typer + Rich CLI.
@@ -9,7 +9,7 @@ Both `nestapi` and `nestapi-framework` entrypoints invoke the same Typer + Rich 
 
 | Command | Description |
 |---|---|
-| `nestapi --version` | Print installed `nestapi-framework` version (`3.0.0`) |
+| `nestapi --version` | Print installed `nestapi-framework` version (`3.0.1`) |
 | `nestapi new <name> [--dir PATH] [--db sqlite\|postgres\|mysql] [--skip-install]` | Scaffold a complete hybrid `src/` project with unified `PrismaService` |
 | `nestapi dev [--host 127.0.0.1] [--port 8000] [--reload/--no-reload]` | Launch Uvicorn dev server with auto-reload |
 | `nestapi build` | Build wheel and sdist via `python -m build` |

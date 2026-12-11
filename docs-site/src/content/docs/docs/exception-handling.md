@@ -49,7 +49,7 @@ Register globally with `nest_app.use_global_filters(ValidationErrorFilter)` or p
 
 ## Framework Diagnostic Exceptions
 
-NestAPI v3.0.0 includes actionable fix hints on boot and DI errors:
+NestAPI v3.0.1 includes actionable fix hints on boot and DI errors:
 
 - `ProviderNotFoundException` — identifies missing token, consumer class, and module name.
 - `CircularDependencyException` — prints the full cycle path (`A -> B -> A`).

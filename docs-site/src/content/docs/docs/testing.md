@@ -5,7 +5,7 @@ description: Unit and integration testing with Test.create_testing_module(), pro
 
 ## Isolated Testing Harness (`Test.create_testing_module`)
 
-NestAPI v3.0.0 includes a NestJS-inspired fluent testing builder so you can isolate any `@App` or `@Module` and swap real external services or guards with mocks in a few lines:
+NestAPI v3.0.1 includes a NestJS-inspired fluent testing builder so you can isolate any `@App` or `@Module` and swap real external services or guards with mocks in a few lines:
 
 ```python
 import pytest

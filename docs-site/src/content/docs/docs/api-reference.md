@@ -1,6 +1,6 @@
 ---
 title: API Reference
-description: Complete public symbol index exported from nestapi_framework v3.0.0.
+description: Complete public symbol index exported from nestapi_framework v3.0.1.
 ---
 
 All public symbols are importable directly from the top-level `nestapi_framework` package:

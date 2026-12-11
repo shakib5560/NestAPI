@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: Solutions for common DI, scope, Prisma, JWT, and configuration errors in NestAPI v3.0.0.
+description: Solutions for common DI, scope, Prisma, JWT, and configuration errors in NestAPI v3.0.1.
 ---
 
 ## `ProviderNotFoundException`

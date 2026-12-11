@@ -24,7 +24,7 @@
 
 FastAPI gives Python developers industry-leading async throughput, Pydantic v2 validation, and automatic OpenAPI docs—but leaves project architecture, dependency injection, database transactions, caching, queues, and auth up to every team to reinvent.
 
-**NestAPI v3.0.0** bridges that gap without sacrificing FastAPI's speed:
+**NestAPI v3.0.1** bridges that gap without sacrificing FastAPI's speed:
 
 - **Boot-Time AOT Compilation (`O(1)` Hot Path):** Constructor reflection (`inspect.signature` + `get_type_hints`), dependency graph validation, `O(V + E)` reverse-DAG scope coloring, and Radix-Trie middleware matching happen **once at startup**. Plain singleton controllers execute via a Tier-0 fast path with zero per-request reflection or closure overhead.
 - **Django-Style Domain Apps (`src/apps/`):** Organize features as self-contained `@App` packages with auto-registration, schema-synced CRUD generators, `@Command` CLI tasks, `nestapi shell`, and an auto-generated `/admin` Data Studio.
@@ -37,13 +37,13 @@ FastAPI gives Python developers industry-leading async throughput, Pydantic v2 v
 
 | Capability | Status | Details |
 |---|---|---|
-| AOT DI Container, Scopes & Reverse-DAG Captive Detection | **Implemented (v3.0.0)** | `CompiledInjectionPlan`, `Scope.SINGLETON`/`REQUEST`/`TRANSIENT`, `async` `FactoryProvider`, `Inject`, `InjectAll`, `ExistingProvider`, `DynamicModule` |
-| Pure-ASGI Radix-Trie Middleware & Tier-0 Routing | **Implemented (v3.0.0)** | Replaces `BaseHTTPMiddleware`; unified `RequestContext` cache; `.exclude()` & HTTP method matching |
-| Super-Powered Prisma Suite & Dev Fallback | **Implemented (v3.0.0)** | `PrismaModule`, `PrismaService(dev_fallback=True)`, `BaseRepository` (soft-delete + tenant scoping), `PrismaFilterSet`, `@Transactional` (`SAVEPOINT`s), `BaseDataLoader`, `QueryProfilerInterceptor`, `PrismaFactory` |
-| Auth, RBAC, ABAC & Automatic OpenAPI Security | **Implemented (v3.0.0)** | `JwtModule` (`typ` access/refresh separation, `jti` revocation, rotation), `PasswordService` (`scrypt`), `RolesGuard`, `PermissionsGuard`, `PoliciesGuard`, `ApiKeyAuthGuard`, Swagger `BearerAuth`/`ApiKeyAuth` |
-| Signals, Singleflight Cache, Throttling & Idempotency | **Implemented (v3.0.0)** | `EventEmitterModule` (`@OnEvent`, `after_commit`), `CacheModule` (`@Cacheable`, `@CacheEvict`, `@Idempotent`), `ThrottlerModule` (`@Throttle`) |
-| Real-Time, Queues, Cron, Health, Storage & Testing | **Implemented (v3.0.0)** | `@WebSocketGateway`, `@Sse`, `ScheduleModule` (`@Cron`), `QueueModule` (`@Processor`), `TerminusModule`, `StorageModule` (`LocalFileStorage`), `Test.create_testing_module()` |
-| Auto-Admin Studio & Next-Gen CLI | **Implemented (v3.0.0)** | `AdminModule.for_root("/admin")`, `nestapi new`, `g resource --fields`, `g from-schema`, `routes`, `doctor`, `shell`, `run`, `db seed` |
+| AOT DI Container, Scopes & Reverse-DAG Captive Detection | **Implemented (v3.0.1)** | `CompiledInjectionPlan`, `Scope.SINGLETON`/`REQUEST`/`TRANSIENT`, `async` `FactoryProvider`, `Inject`, `InjectAll`, `ExistingProvider`, `DynamicModule` |
+| Pure-ASGI Radix-Trie Middleware & Tier-0 Routing | **Implemented (v3.0.1)** | Replaces `BaseHTTPMiddleware`; unified `RequestContext` cache; `.exclude()` & HTTP method matching |
+| Super-Powered Prisma Suite & Dev Fallback | **Implemented (v3.0.1)** | `PrismaModule`, `PrismaService(dev_fallback=True)`, `BaseRepository` (soft-delete + tenant scoping), `PrismaFilterSet`, `@Transactional` (`SAVEPOINT`s), `BaseDataLoader`, `QueryProfilerInterceptor`, `PrismaFactory` |
+| Auth, RBAC, ABAC & Automatic OpenAPI Security | **Implemented (v3.0.1)** | `JwtModule` (`typ` access/refresh separation, `jti` revocation, rotation), `PasswordService` (`scrypt`), `RolesGuard`, `PermissionsGuard`, `PoliciesGuard`, `ApiKeyAuthGuard`, Swagger `BearerAuth`/`ApiKeyAuth` |
+| Signals, Singleflight Cache, Throttling & Idempotency | **Implemented (v3.0.1)** | `EventEmitterModule` (`@OnEvent`, `after_commit`), `CacheModule` (`@Cacheable`, `@CacheEvict`, `@Idempotent`), `ThrottlerModule` (`@Throttle`) |
+| Real-Time, Queues, Cron, Health, Storage & Testing | **Implemented (v3.0.1)** | `@WebSocketGateway`, `@Sse`, `ScheduleModule` (`@Cron`), `QueueModule` (`@Processor`), `TerminusModule`, `StorageModule` (`LocalFileStorage`), `Test.create_testing_module()` |
+| Auto-Admin Studio & Next-Gen CLI | **Implemented (v3.0.1)** | `AdminModule.for_root("/admin")`, `nestapi new`, `g resource --fields`, `g from-schema`, `routes`, `doctor`, `shell`, `run`, `db seed` |
 | Redis Distributed Adapters (Cache, Throttle, Queue, WS) | **Planned (v3.1+)** | Pluggable backend protocols (`CacheBackend`, `QueueBackend`, `StorageBackend`) are implemented; official Redis/S3 driver packages are planned |
 | `SecurityModule` (Helmet/CSP), `MailModule`, `TelemetryModule` | **Planned (v3.1+)** | Planned production observability, mail, and security header modules |
 
